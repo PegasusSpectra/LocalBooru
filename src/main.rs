@@ -11,6 +11,13 @@ use tracing::info;
 use crate::db::Db;
 use crate::tagger::Tagger;
 
+/// SPA fallback: serve static/index.html for client-side routes
+/// (/post/<id>, /pools, /pool/<id>) so deep links and refreshes work.
+async fn spa_fallback(_req: actix_web::HttpRequest) -> actix_web::Result<actix_files::NamedFile> {
+    actix_files::NamedFile::open("static/index.html")
+        .map_err(|_| actix_web::error::ErrorNotFound("index.html not found"))
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     // Initialize tracing
@@ -113,6 +120,10 @@ async fn main() -> std::io::Result<()> {
                     .append_header(("Location", "/static/index.html"))
                     .finish()
             }))
+            // SPA deep links: serve index.html for client-side routes
+            .route("/post/{id}", web::get().to(spa_fallback))
+            .route("/pools", web::get().to(spa_fallback))
+            .route("/pool/{id}", web::get().to(spa_fallback))
     })
     .bind(format!("{}:{}",
         std::env::var("BOORU_HOST").unwrap_or_else(|_| "127.0.0.1".to_string()),

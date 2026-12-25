@@ -10,6 +10,7 @@ let infiniteScroll = false;
 let infiniteLoading = false;
 let darkMode = false;
 let uploadQueue = []; // For multi-file upload
+let galleryLoaded = false; // Has the gallery ever completed a (re)load?
 
 // DOM refs
 const galleryGrid = document.getElementById("gallery-grid");
@@ -31,9 +32,252 @@ const fileInput = document.getElementById("file-input");
 const uploadProgress = document.getElementById("upload-progress");
 const acDropdown = document.getElementById("autocomplete-dropdown");
 
+// ---- Router (History API) ----
+// The whole app is one page; every view lives at a real URL:
+//   /            gallery  (search state in ?q=<tags>&rating=<s|q|e|unknown>)
+//   /post/<id>   post detail
+//   /pools       pool list
+//   /pool/<id>   pool reader (optional ?post=<postId> to scroll to that page)
+// routeFromLocation() renders whatever the current URL says WITHOUT touching
+// history; navigate() pushes a new history entry, then re-renders. popstate
+// (back/forward buttons, mobile back gesture) just re-renders.
+
+let navCount = 0; // number of entries pushed via navigate() (for navBack)
+let readerScrollBound = false; // updateReaderProgress listeners added once
+
+function navigate(url) {
+  navCount++;
+  history.pushState({}, "", url);
+  routeFromLocation();
+}
+
+function navBack(fallback) {
+  // fallback is where to go when there's no in-app history to go back to
+  // (direct load / refresh): '/pools' for the reader button, '/' elsewhere.
+  if (navCount > 0) {
+    navCount--;
+    history.back();
+  } else {
+    navigate(fallback);
+  }
+}
+
+// Canonical gallery URL for the current search state
+function galleryUrl() {
+  const params = new URLSearchParams();
+  if (currentQuery) params.set("q", currentQuery);
+  if (currentRating && currentRating !== "any") params.set("rating", currentRating);
+  const qs = params.toString();
+  return qs ? `/?${qs}` : "/";
+}
+
+function routeFromLocation() {
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  const params = new URLSearchParams(location.search);
+  let m;
+  if (path === "/") {
+    renderGalleryRoute(params);
+  } else if ((m = path.match(/^\/post\/(\d+)$/))) {
+    renderPostRoute(Number(m[1]));
+  } else if (path === "/pools") {
+    renderPoolsRoute();
+  } else if ((m = path.match(/^\/pool\/(\d+)$/))) {
+    renderReaderRoute(Number(m[1]), params.get("post"));
+  } else {
+    // Unknown path → treat as the gallery
+    history.replaceState({}, "", galleryUrl());
+    renderGalleryRoute(new URLSearchParams(location.search));
+  }
+}
+
+window.addEventListener("popstate", routeFromLocation);
+
+// Save the outgoing view's scroll position before switching views
+function saveScrollForCurrentView() {
+  if (galleryView.style.display !== "none") {
+    scrollPositions.gallery = window.scrollY;
+  } else if (postView.style.display !== "none") {
+    scrollPositions.post = window.scrollY;
+  } else if (poolView.style.display !== "none") {
+    scrollPositions.pools = window.scrollY;
+  } else if (readerView.style.display !== "none") {
+    scrollPositions.reader = window.scrollY;
+  }
+}
+
+function renderGalleryRoute(params) {
+  saveScrollForCurrentView();
+
+  const q = params.get("q") || "";
+  let rating = params.get("rating");
+  if (!["s", "q", "e", "unknown"].includes(rating)) rating = "any";
+
+  // Only refetch when the query/rating actually changed since the last
+  // gallery load — popping back to the gallery must not refetch.
+  const shouldReload =
+    !galleryLoaded || q !== currentQuery || rating !== currentRating;
+
+  if (q !== currentQuery) {
+    currentQuery = q;
+    searchInput.value = q;
+  }
+  if (rating !== currentRating) {
+    currentRating = rating;
+    document.querySelectorAll(".rating-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.rating === rating);
+    });
+  }
+
+  galleryView.style.display = "block";
+  postView.style.display = "none";
+  poolView.style.display = "none";
+  readerView.style.display = "none";
+
+  if (shouldReload) loadPosts(1, true);
+
+  // Restore scroll position
+  requestAnimationFrame(() => {
+    window.scrollTo(0, scrollPositions.gallery || 0);
+  });
+}
+
+async function renderPostRoute(id) {
+  saveScrollForCurrentView();
+  try {
+    const post = await api(`/api/posts/${id}`);
+    currentPostId = post.id;
+    renderPost(post);
+    // Reset zoom state
+    zoomState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+    setTimeout(setupZoomPan, 50); // Wait for DOM to render
+    galleryView.style.display = "none";
+    postView.style.display = "block";
+    poolView.style.display = "none";
+    readerView.style.display = "none";
+    window.scrollTo(0, 0);
+    loadPostPools(post.id);
+  } catch (e) {
+    alert(`Failed to load post: ${e.message}`);
+  }
+}
+
+async function renderPoolsRoute() {
+  saveScrollForCurrentView();
+
+  galleryView.style.display = "none";
+  postView.style.display = "none";
+  readerView.style.display = "none";
+  poolView.style.display = "block";
+
+  // Restore pools scroll position
+  requestAnimationFrame(() => {
+    window.scrollTo(0, scrollPositions.pools || 0);
+  });
+
+  poolList.innerHTML = "<p class='hint'>Loading pools...</p>";
+  try {
+    const data = await api("/api/pools");
+    allPools = data.pools;
+    renderPoolList(allPools);
+  } catch (e) {
+    poolList.innerHTML = `<p class="hint">Error: ${escHtml(e.message)}</p>`;
+  }
+}
+
+// Renders the pool reader for poolId; if scrollToPostId (a post id from the
+// ?post= param) is set, scroll straight to that post's page afterwards.
+async function renderReaderRoute(poolId, scrollToPostId) {
+  saveScrollForCurrentView();
+  try {
+    const data = await api(`/api/pools/${poolId}`);
+    currentPoolPosts = data.posts;
+    currentPoolId = poolId;
+    const pool = data.pool;
+
+    galleryView.style.display = "none";
+    postView.style.display = "none";
+    poolView.style.display = "none";
+    readerView.style.display = "block";
+    window.scrollTo(0, 0);
+
+    document.getElementById("reader-title").textContent =
+      pool.name || `Pool #${pool.id}`;
+    document.getElementById("reader-progress").textContent =
+      `${currentPoolPosts.length} pages`;
+
+    readerPages.innerHTML = "";
+    if (!currentPoolPosts.length) {
+      readerPages.innerHTML = "<p class='hint'>This pool has no imported pages.</p>";
+      return;
+    }
+
+    currentPoolPosts.forEach((post, i) => {
+      const page = document.createElement("div");
+      page.className = "reader-page";
+      page.id = `reader-page-${i}`;
+      const num = document.createElement("div");
+      num.className = "reader-page-num";
+      num.textContent = `${i + 1} / ${currentPoolPosts.length}`;
+      page.appendChild(num);
+
+      if (isVideo(post)) {
+        // Show thumbnail with a click-to-play video overlay
+        const wrap = document.createElement("div");
+        wrap.className = "reader-video-wrap";
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.src = `/api/thumbs/${post.hash}`;
+        img.alt = post.filename;
+        wrap.appendChild(img);
+        const play = document.createElement("div");
+        play.className = "reader-video-play";
+        play.innerHTML = `<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+        wrap.appendChild(play);
+        wrap.onclick = () => {
+          const video = document.createElement("video");
+          video.src = `/api/images/${post.hash}`;
+          video.controls = true;
+          video.autoplay = true;
+          video.playsInline = true;
+          video.preload = "auto";
+          wrap.replaceWith(video);
+        };
+        page.appendChild(wrap);
+      } else {
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.src = `/api/images/${post.hash}`;
+        img.alt = post.filename;
+        page.appendChild(img);
+      }
+      readerPages.appendChild(page);
+    });
+
+    // Update progress as the user scrolls (bind listeners only once)
+    if (!readerScrollBound) {
+      readerPages.addEventListener("scroll", updateReaderProgress);
+      window.addEventListener("scroll", updateReaderProgress);
+      readerScrollBound = true;
+    }
+
+    // Scroll to the post we jumped from, if ?post=<id> is present
+    if (scrollToPostId != null && scrollToPostId !== "") {
+      const targetId = Number(scrollToPostId);
+      const idx = currentPoolPosts.findIndex((p) => p.id === targetId);
+      if (idx >= 0) {
+        const target = document.getElementById(`reader-page-${idx}`);
+        if (target) target.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+    updateReaderProgress();
+  } catch (e) {
+    alert(`Failed to open pool: ${e.message}`);
+  }
+}
+
 // Init
 document.addEventListener("DOMContentLoaded", () => {
-  loadPosts(1, true);
+  routeFromLocation();
   setupDropZone();
   setupAutocomplete();
   setupRatingFilter();
@@ -107,6 +351,7 @@ async function loadPosts(page, reset = false) {
 
     renderGallery();
     updateTagFilterBar();
+    galleryLoaded = true;
 
     if (currentPosts.length < totalPosts) {
       loadMoreBtn.style.display = "block";
@@ -387,25 +632,8 @@ function closeFullscreen() {
 // Post detail
 let currentPostId = null;
 
-async function viewPost(id) {
-  try {
-    const post = await api(`/api/posts/${id}`);
-    currentPostId = post.id;
-    renderPost(post);
-    // Reset zoom state
-    zoomState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
-    setTimeout(setupZoomPan, 50); // Wait for DOM to render
-    // Save gallery scroll position
-    if (galleryView.style.display !== "none") {
-      scrollPositions.gallery = window.scrollY;
-    }
-    galleryView.style.display = "none";
-    postView.style.display = "block";
-    window.scrollTo(0, 0);
-    loadPostPools(post.id);
-  } catch (e) {
-    alert(`Failed to load post: ${e.message}`);
-  }
+function viewPost(id) {
+  navigate("/post/" + id);
 }
 
 // Pool jump buttons — one per pool the post belongs to, titled with the pool name
@@ -434,82 +662,8 @@ async function loadPostPools(postId) {
 }
 
 // Open a pool in the reader and scroll straight to this post's page
-async function jumpToPool(poolId, postId) {
-  try {
-    const data = await api(`/api/pools/${poolId}`);
-    currentPoolPosts = data.posts;
-    currentPoolId = poolId;
-    const pool = data.pool;
-
-    galleryView.style.display = "none";
-    postView.style.display = "none";
-    poolView.style.display = "none";
-    readerView.style.display = "block";
-    window.scrollTo(0, 0);
-
-    document.getElementById("reader-title").textContent =
-      pool.name || `Pool #${pool.id}`;
-    document.getElementById("reader-progress").textContent =
-      `${currentPoolPosts.length} pages`;
-
-    readerPages.innerHTML = "";
-    if (!currentPoolPosts.length) {
-      readerPages.innerHTML = "<p class='hint'>This pool has no imported pages.</p>";
-      return;
-    }
-
-    currentPoolPosts.forEach((post, i) => {
-      const page = document.createElement("div");
-      page.className = "reader-page";
-      page.id = `reader-page-${i}`;
-      const num = document.createElement("div");
-      num.className = "reader-page-num";
-      num.textContent = `${i + 1} / ${currentPoolPosts.length}`;
-      page.appendChild(num);
-
-      if (isVideo(post)) {
-        // Show thumbnail with a click-to-play video overlay
-        const wrap = document.createElement("div");
-        wrap.className = "reader-video-wrap";
-        const img = document.createElement("img");
-        img.loading = "lazy";
-        img.src = `/api/thumbs/${post.hash}`;
-        img.alt = post.filename;
-        wrap.appendChild(img);
-        const play = document.createElement("div");
-        play.className = "reader-video-play";
-        play.innerHTML = `<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
-        wrap.appendChild(play);
-        wrap.onclick = () => {
-          const video = document.createElement("video");
-          video.src = `/api/images/${post.hash}`;
-          video.controls = true;
-          video.autoplay = true;
-          video.playsInline = true;
-          video.preload = "auto";
-          wrap.replaceWith(video);
-        };
-        page.appendChild(wrap);
-      } else {
-        const img = document.createElement("img");
-        img.loading = "lazy";
-        img.src = `/api/images/${post.hash}`;
-        img.alt = post.filename;
-        page.appendChild(img);
-      }
-      readerPages.appendChild(page);
-    });
-
-    // Scroll to the post we came from
-    const idx = currentPoolPosts.findIndex((p) => p.id === postId);
-    if (idx >= 0) {
-      const target = document.getElementById(`reader-page-${idx}`);
-      if (target) target.scrollIntoView({ behavior: "smooth" });
-    }
-    updateReaderProgress();
-  } catch (e) {
-    alert(`Failed to open pool: ${e.message}`);
-  }
+function jumpToPool(poolId, postId) {
+  navigate(`/pool/${poolId}?post=${postId}`);
 }
 
 function renderPost(post) {
@@ -657,12 +811,15 @@ async function deletePost(id) {
 function handleSearch(e) {
   e.preventDefault();
   currentQuery = searchInput.value.trim();
+  // Keep the URL in sync without spamming history (replaceState, not pushState)
+  history.replaceState({}, "", galleryUrl());
   loadPosts(1, true);
 }
 
 function searchTag(tag) {
   searchInput.value = tag;
   currentQuery = tag;
+  history.replaceState({}, "", galleryUrl());
   goHome();
   loadPosts(1, true);
 }
@@ -687,16 +844,12 @@ function updateTagFilterBar() {
 let scrollPositions = {};
 
 function goHome() {
-  // Save scroll position before leaving
-  if (galleryView.style.display !== "none") {
-    scrollPositions.gallery = window.scrollY;
-  } else if (postView.style.display !== "none") {
-    scrollPositions.post = window.scrollY;
-  } else if (poolView.style.display !== "none") {
-    scrollPositions.pools = window.scrollY;
-  } else if (readerView.style.display !== "none") {
-    scrollPositions.reader = window.scrollY;
+  if (location.pathname.replace(/\/+$/, "") !== "/") {
+    navigate(galleryUrl());
+    return;
   }
+  // Already on a gallery URL: just re-show the gallery and restore scroll.
+  saveScrollForCurrentView();
 
   galleryView.style.display = "block";
   postView.style.display = "none";
@@ -940,6 +1093,8 @@ function setRatingFilter(rating) {
   document.querySelectorAll(".rating-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.rating === rating);
   });
+  // Keep the URL in sync without spamming history (replaceState, not pushState)
+  history.replaceState({}, "", galleryUrl());
   goHome();
   loadPosts(1, true);
 }
@@ -1112,32 +1267,8 @@ let currentPoolId = null;
 
 let allPools = [];
 
-async function showPools() {
-  // Save current scroll position
-  if (galleryView.style.display !== "none") {
-    scrollPositions.gallery = window.scrollY;
-  } else if (postView.style.display !== "none") {
-    scrollPositions.post = window.scrollY;
-  }
-
-  galleryView.style.display = "none";
-  postView.style.display = "none";
-  readerView.style.display = "none";
-  poolView.style.display = "block";
-
-  // Restore pools scroll position
-  requestAnimationFrame(() => {
-    window.scrollTo(0, scrollPositions.pools || 0);
-  });
-
-  poolList.innerHTML = "<p class='hint'>Loading pools...</p>";
-  try {
-    const data = await api("/api/pools");
-    allPools = data.pools;
-    renderPoolList(allPools);
-  } catch (e) {
-    poolList.innerHTML = `<p class="hint">Error: ${escHtml(e.message)}</p>`;
-  }
+function showPools() {
+  navigate("/pools");
 }
 
 function renderPoolList(pools) {
@@ -1176,76 +1307,8 @@ function filterPools() {
   renderPoolList(filtered);
 }
 
-async function openPool(poolId) {
-  currentPoolId = poolId;
-  try {
-    const data = await api(`/api/pools/${poolId}`);
-    currentPoolPosts = data.posts;
-    const pool = data.pool;
-
-    poolView.style.display = "none";
-    readerView.style.display = "block";
-    window.scrollTo(0, 0);
-
-    document.getElementById("reader-title").textContent =
-      pool.name || `Pool #${pool.id}`;
-    document.getElementById("reader-progress").textContent =
-      `${currentPoolPosts.length} pages`;
-
-    readerPages.innerHTML = "";
-    if (!currentPoolPosts.length) {
-      readerPages.innerHTML = "<p class='hint'>This pool has no imported pages.</p>";
-      return;
-    }
-
-    currentPoolPosts.forEach((post, i) => {
-      const page = document.createElement("div");
-      page.className = "reader-page";
-      page.id = `reader-page-${i}`;
-      const num = document.createElement("div");
-      num.className = "reader-page-num";
-      num.textContent = `${i + 1} / ${currentPoolPosts.length}`;
-      page.appendChild(num);
-
-      if (isVideo(post)) {
-        // Show thumbnail with a click-to-play video overlay
-        const wrap = document.createElement("div");
-        wrap.className = "reader-video-wrap";
-        const img = document.createElement("img");
-        img.loading = "lazy";
-        img.src = `/api/thumbs/${post.hash}`;
-        img.alt = post.filename;
-        wrap.appendChild(img);
-        const play = document.createElement("div");
-        play.className = "reader-video-play";
-        play.innerHTML = `<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
-        wrap.appendChild(play);
-        wrap.onclick = () => {
-          const video = document.createElement("video");
-          video.src = `/api/images/${post.hash}`;
-          video.controls = true;
-          video.autoplay = true;
-          video.playsInline = true;
-          video.preload = "auto";
-          wrap.replaceWith(video);
-        };
-        page.appendChild(wrap);
-      } else {
-        const img = document.createElement("img");
-        img.loading = "lazy";
-        img.src = `/api/images/${post.hash}`;
-        img.alt = post.filename;
-        page.appendChild(img);
-      }
-      readerPages.appendChild(page);
-    });
-
-    // Update progress as the user scrolls
-    readerPages.addEventListener("scroll", updateReaderProgress);
-    window.addEventListener("scroll", updateReaderProgress);
-  } catch (e) {
-    alert(`Failed to open pool: ${e.message}`);
-  }
+function openPool(poolId) {
+  navigate("/pool/" + poolId);
 }
 
 function updateReaderProgress() {

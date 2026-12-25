@@ -87,13 +87,13 @@
 
         <!-- Post detail view -->
         <div id="post-view" style="display: none">
-          <button class="back-btn" onclick="goHome()">&larr; Back</button>
+          <button class="back-btn" onclick="navBack('/')">&larr; Back</button>
           <div id="post-content"></div>
         </div>
 
         <!-- Pool list view -->
         <div id="pool-view" style="display: none">
-          <button class="back-btn" onclick="goHome()">&larr; Back</button>
+          <button class="back-btn" onclick="navBack('/')">&larr; Back</button>
           <h2 id="pool-list-title">Pools</h2>
           <div class="pool-search-bar">
             <input
@@ -114,7 +114,7 @@
         <!-- Pool reader view (webcomic style) -->
         <div id="reader-view" style="display: none">
           <div class="reader-toolbar">
-            <button class="back-btn" onclick="showPools()">&larr; Pools</button>
+            <button class="back-btn" onclick="navBack('/pools')">&larr; Pools</button>
             <span id="reader-title"></span>
             <span id="reader-progress" class="hint"></span>
           </div>
