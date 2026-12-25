@@ -48,6 +48,11 @@ async fn main() -> std::io::Result<()> {
             .app_data(db_data.clone())
             .app_data(tag_sender_data.clone())
             .app_data(job_registry.clone())
+            // Don't let browsers cache static files — this is a local server
+            .wrap(
+                actix_web::middleware::DefaultHeaders::new()
+                    .add(("Cache-Control", "no-cache")),
+            )
             // Static files
             .service(
                 actix_files::Files::new("/static", "static/")
