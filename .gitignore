@@ -10,5 +10,5 @@ node_modules
 *.db-shm
 *.db-wal
 *.log
-build/
+build/booru-gui-full.exe
 summary/
