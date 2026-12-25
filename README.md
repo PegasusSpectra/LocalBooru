@@ -1,7 +1,9 @@
-# Booru
+# Local Booru
 
-A local, self-hosted booru-style image board with automatic tagging.
-Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS, npm for tooling only.
+A local, self-hosted booru-style image board with e621 integration, pool reader, and parallel imports.
+Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS.
+
+[![Tests](https://img.shields.io/badge/tests-9%2F10%20passing-brightgreen)](turing_test.txt)
 
 ## Features
 
@@ -18,7 +20,11 @@ Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS, npm for toolin
 ## Quick start
 
 ```sh
-# Build & run the backend
+# Option 1: Use the start script (asks about LAN hosting)
+./start.sh          # Unix/Git Bash
+start.bat           # Windows
+
+# Option 2: Build & run manually
 cargo run --release
 # → http://localhost:8080
 
@@ -28,6 +34,11 @@ npm run dev     # cargo watch (requires cargo-watch)
 npm run build   # release build
 npm run fmt     # prettier on static/
 ```
+
+The start scripts will:
+- Check if the server is already running
+- Ask if you want to host on LAN (accessible from other devices)
+- Start the server with the appropriate configuration
 
 ## API
 
