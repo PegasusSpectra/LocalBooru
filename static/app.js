@@ -4,6 +4,7 @@ let currentQuery = "";
 let currentRating = "any";
 let currentPosts = [];
 let totalPosts = 0;
+let renderedCount = 0; // how many currentPosts are already in the DOM
 let acIndex = -1;
 let acDebounce = null;
 let infiniteScroll = false;
@@ -132,6 +133,7 @@ function renderGalleryRoute(params) {
   postView.style.display = "none";
   poolView.style.display = "none";
   readerView.style.display = "none";
+  updateFabVisibility();
 
   if (shouldReload) loadPosts(1, true);
 
@@ -154,6 +156,7 @@ async function renderPostRoute(id) {
     postView.style.display = "block";
     poolView.style.display = "none";
     readerView.style.display = "none";
+    updateFabVisibility();
     window.scrollTo(0, 0);
     loadPostPools(post.id);
   } catch (e) {
@@ -168,6 +171,7 @@ async function renderPoolsRoute() {
   postView.style.display = "none";
   readerView.style.display = "none";
   poolView.style.display = "block";
+  updateFabVisibility();
 
   // Restore pools scroll position
   requestAnimationFrame(() => {
@@ -198,6 +202,7 @@ async function renderReaderRoute(poolId, scrollToPostId) {
     postView.style.display = "none";
     poolView.style.display = "none";
     readerView.style.display = "block";
+    updateFabVisibility();
     window.scrollTo(0, 0);
 
     document.getElementById("reader-title").textContent =
@@ -326,6 +331,7 @@ async function loadPosts(page, reset = false) {
     currentPage = 1;
     currentPosts = [];
     galleryGrid.innerHTML = "";
+    renderedCount = 0;
   }
 
   galleryStatus.textContent = "Loading...";
@@ -345,6 +351,7 @@ async function loadPosts(page, reset = false) {
     if (reset) {
       currentPosts = data.posts;
       galleryGrid.innerHTML = "";
+      renderedCount = 0;
     } else {
       currentPosts = currentPosts.concat(data.posts);
     }
@@ -396,7 +403,11 @@ let gridMinTileWidth = 220;
 
 function gridColumnCount() {
   const width = galleryGrid.clientWidth || galleryGrid.parentElement.clientWidth;
-  return Math.max(1, Math.floor((width + GRID_GAP) / (gridMinTileWidth + GRID_GAP)));
+  // Phones get smaller minimum tiles so the masonry shows 2 columns instead
+  // of one giant column (the mobile CSS intends 2 columns; the absolute
+  // positioning ignores grid-template-columns, so this decides it).
+  const minTile = window.innerWidth <= 768 ? 150 : gridMinTileWidth;
+  return Math.max(1, Math.floor((width + GRID_GAP) / (minTile + GRID_GAP)));
 }
 
 function layoutGallery() {
@@ -434,8 +445,11 @@ function scheduleGalleryLayout() {
 }
 
 function renderGallery() {
+  // Incremental: only append posts that aren't in the DOM yet, so Load More
+  // doesn't re-append (and duplicate) everything already rendered.
   const fragment = document.createDocumentFragment();
-  for (const post of currentPosts) {
+  for (let i = renderedCount; i < currentPosts.length; i++) {
+    const post = currentPosts[i];
     const item = document.createElement("div");
     item.className = "gallery-item";
     item.onclick = () => viewPost(post.id);
@@ -515,6 +529,7 @@ function renderGallery() {
     item.appendChild(media);
     fragment.appendChild(item);
   }
+  renderedCount = currentPosts.length;
   galleryGrid.appendChild(fragment);
   layoutGallery();
 }
@@ -667,8 +682,11 @@ function jumpToPool(poolId, postId) {
 }
 
 function renderPost(post) {
-  // Separate artist tags (name contains "artist" or ends with "_(artist)") from other tags
+  // Separate artist tags from other tags. Primary signal is e621's official
+  // category (tags.category === "artist", written by scripts/fetch_artist_tags.py);
+  // name heuristics remain as a fallback for tags that are not classified yet.
   const isArtistTag = (tag) => {
+    if (tag.category === "artist") return true;
     const name = tag.name.toLowerCase();
     return name.includes("artist") || name.endsWith("_(artist)");
   };
@@ -1454,14 +1472,23 @@ function isMobile() {
 
 function setupMobileNav() {
   const mobileNav = document.getElementById("mobile-nav");
-  const fab = document.querySelector(".fab");
   if (isMobile()) {
     mobileNav.style.display = "flex";
-    if (fab) fab.style.display = "flex";
   } else {
     mobileNav.style.display = "none";
-    if (fab) fab.style.display = "none";
   }
+  updateFabVisibility();
+}
+
+// The upload FAB only floats on list views (gallery, pool list). On mobile the
+// post detail and reader views are filled with pictures, and the button would
+// sit on top of them — so hide it there.
+function updateFabVisibility() {
+  const fab = document.querySelector(".fab");
+  if (!fab) return;
+  const onListView =
+    galleryView.style.display !== "none" || poolView.style.display !== "none";
+  fab.style.display = isMobile() && onListView ? "flex" : "none";
 }
 
 function mobileNav(section) {
