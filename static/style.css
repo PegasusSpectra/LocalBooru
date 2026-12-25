@@ -370,23 +370,26 @@ a:focus-visible {
   color: var(--text);
   white-space: nowrap;
   transition: all 0.2s ease;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
 }
 
 #logo:hover {
-  color: var(--accent);
   transform: scale(1.02);
 }
 
-#logo::after {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 2px;
-  background: var(--accent);
-  vertical-align: 2px;
+.logo-local {
+  color: var(--muted);
+  font-weight: 600;
 }
+
+.logo-booru {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* Logo dot accent removed — the Local/Booru color split is the accent now */
 
 .header-center {
   flex: 1;
