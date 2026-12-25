@@ -539,7 +539,7 @@ function renderPost(post) {
   postContent.innerHTML = `
     <div class="post-image-container">
       ${isVideo(post) ? `<video src="/api/images/${escHtml(post.hash)}" controls autoplay loop muted playsinline></video>` : `<div class="zoomable-wrap" id="zoomable-wrap">
-        <img src="/api/images/${escHtml(post.hash)}" alt="${escHtml(post.filename)}" id="zoomable-img" onclick="openFullscreen(${post.id})" title="Click for fullscreen • Scroll to zoom • Drag to pan">
+        <img src="/api/images/${escHtml(post.hash)}" alt="${escHtml(post.filename)}" id="zoomable-img" title="Scroll to zoom • Drag to pan">
       </div>`}
     </div>
     <div class="post-sidebar">
