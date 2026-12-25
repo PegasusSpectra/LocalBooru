@@ -1,0 +1,56 @@
+# Publishing LocalBooru to GitHub
+
+The repository is ready to push. Here's how to publish it:
+
+## Option 1: Create repo via GitHub web interface (recommended)
+
+1. Go to https://github.com/new
+2. Repository name: `LocalBooru`
+3. Description: "Self-hosted booru image board with e621 integration, pool reader, and parallel imports"
+4. Visibility: **Public**
+5. **DO NOT** initialize with README, .gitignore, or license (we already have these)
+6. Click "Create repository"
+7. Then run these commands:
+
+```bash
+git remote add origin https://github.com/YOUR_USERNAME/LocalBooru.git
+git branch -M main
+git push -u origin main
+```
+
+## Option 2: Install GitHub CLI
+
+```bash
+# Install GitHub CLI (Windows)
+winget install --id GitHub.cli
+
+# Then create and push
+gh repo create LocalBooru --public --source=. --push --description "Self-hosted booru image board with e621 integration, pool reader, and parallel imports"
+```
+
+## What's included
+
+✓ Source code (Rust backend, JS frontend)
+✓ Start scripts (Windows .bat and Unix .sh)
+✓ Helper scripts (tagging, artist fetch)
+✓ README with documentation
+✓ .gitignore (excludes database, uploads, models, logs)
+✓ Test results (turing_test.txt)
+
+## What's excluded (via .gitignore)
+
+✗ API keys (data/e621_config.json - deleted)
+✗ Database (data/booru.db, *.db-shm, *.db-wal)
+✗ Uploaded images (uploads/*)
+✗ ML models (models/*)
+✗ Build artifacts (target/, build/)
+✗ Log files (*.log)
+
+## Security check completed
+
+- ✓ No API keys in repository
+- ✓ No user data (database, uploads)
+- ✓ .gitignore properly configured
+- ✓ README updated with instructions
+
+The repository is safe to make public!
