@@ -27,7 +27,8 @@
         <div class="header-right">
           <button id="upload-btn" onclick="showUploadModal()">Upload</button>
           <button id="pools-btn" onclick="showPools()">Pools</button>
-          <button id="e621-btn" onclick="showE621Modal()">e621</button>
+          <button id="import-btn" onclick="showImportDropdown()" title="Import from external sources">Import ▾</button>
+          <button id="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">◐</button>
           <button id="random-btn" onclick="goRandom()">Random</button>
           <button id="refresh-btn" onclick="refreshE621()" title="Check e621 for new images and sync">⟳ Sync</button>
         </div>
@@ -268,6 +269,38 @@
 
       <!-- Tag autocomplete dropdown -->
       <div id="autocomplete-dropdown" style="display: none"></div>
+
+      <!-- Import dropdown menu -->
+      <div id="import-dropdown" class="dropdown-menu" style="display: none">
+        <div class="dropdown-item" onclick="showE621Modal(); hideImportDropdown()">
+          <span class="dropdown-icon">🎨</span>
+          <div>
+            <div class="dropdown-title">e621</div>
+            <div class="dropdown-desc">Import by tags, favorites, or pools</div>
+          </div>
+        </div>
+        <div class="dropdown-item disabled">
+          <span class="dropdown-icon">🖼️</span>
+          <div>
+            <div class="dropdown-title">Danbooru</div>
+            <div class="dropdown-desc">Coming soon</div>
+          </div>
+        </div>
+        <div class="dropdown-item disabled">
+          <span class="dropdown-icon">💙</span>
+          <div>
+            <div class="dropdown-title">Safebooru</div>
+            <div class="dropdown-desc">Coming soon</div>
+          </div>
+        </div>
+        <div class="dropdown-item disabled">
+          <span class="dropdown-icon">🔞</span>
+          <div>
+            <div class="dropdown-title">Gelbooru</div>
+            <div class="dropdown-desc">Coming soon</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="/static/app.js"></script>

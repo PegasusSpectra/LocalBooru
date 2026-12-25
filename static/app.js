@@ -8,6 +8,8 @@ let acIndex = -1;
 let acDebounce = null;
 let infiniteScroll = false;
 let infiniteLoading = false;
+let darkMode = false;
+let uploadQueue = []; // For multi-file upload
 
 // DOM refs
 const galleryGrid = document.getElementById("gallery-grid");
@@ -38,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupKeyboardShortcuts();
   setupInfiniteScroll();
   restoreInfiniteScrollPref();
+  restoreThemePreference();
   window.addEventListener("resize", scheduleGalleryLayout);
   checkImportStatus(); // Check if an import is already running
 });
@@ -272,6 +275,64 @@ function loadMore() {
   return loadPosts(currentPage);
 }
 
+// Zoom and pan for post detail images
+let zoomState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+
+function setupZoomPan() {
+  const wrap = document.getElementById("zoomable-wrap");
+  const img = document.getElementById("zoomable-img");
+  if (!wrap || !img) return;
+
+  // Scroll to zoom
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    zoomState.scale = Math.max(0.5, Math.min(5, zoomState.scale * delta));
+    updateZoomTransform(img);
+  });
+
+  // Drag to pan
+  wrap.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    zoomState.isDragging = true;
+    zoomState.startX = e.clientX - zoomState.x;
+    zoomState.startY = e.clientY - zoomState.y;
+    img.style.cursor = "grabbing";
+  });
+
+  wrap.addEventListener("mousemove", (e) => {
+    if (!zoomState.isDragging) return;
+    e.preventDefault();
+    zoomState.x = e.clientX - zoomState.startX;
+    zoomState.y = e.clientY - zoomState.startY;
+    updateZoomTransform(img);
+  });
+
+  wrap.addEventListener("mouseup", () => {
+    zoomState.isDragging = false;
+    img.style.cursor = zoomState.scale > 1 ? "grab" : "zoom-in";
+  });
+
+  wrap.addEventListener("mouseleave", () => {
+    zoomState.isDragging = false;
+    img.style.cursor = zoomState.scale > 1 ? "grab" : "zoom-in";
+  });
+
+  // Double-click to reset
+  wrap.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    zoomState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+    updateZoomTransform(img);
+  });
+}
+
+function updateZoomTransform(img) {
+  img.style.transform = `translate(${zoomState.x}px, ${zoomState.y}px) scale(${zoomState.scale})`;
+  img.classList.toggle("zoomed", zoomState.scale > 1);
+  img.style.cursor = zoomState.scale > 1 ? "grab" : "zoom-in";
+}
+
 // Fullscreen viewer — the image fits the window exactly, aspect preserved,
 // never stretched or cropped. Click or Esc exits.
 function openFullscreen(postId) {
@@ -323,6 +384,9 @@ async function viewPost(id) {
     const post = await api(`/api/posts/${id}`);
     currentPostId = post.id;
     renderPost(post);
+    // Reset zoom state
+    zoomState = { scale: 1, x: 0, y: 0, isDragging: false, startX: 0, startY: 0 };
+    setTimeout(setupZoomPan, 50); // Wait for DOM to render
     // Save gallery scroll position
     if (galleryView.style.display !== "none") {
       scrollPositions.gallery = window.scrollY;
@@ -470,7 +534,9 @@ function renderPost(post) {
 
   postContent.innerHTML = `
     <div class="post-image-container">
-      ${mediaHtml}
+      ${isVideo(post) ? `<video src="/api/images/${escHtml(post.hash)}" controls autoplay loop muted playsinline></video>` : `<div class="zoomable-wrap" id="zoomable-wrap">
+        <img src="/api/images/${escHtml(post.hash)}" alt="${escHtml(post.filename)}" id="zoomable-img" onclick="openFullscreen(${post.id})" title="Click for fullscreen • Scroll to zoom • Drag to pan">
+      </div>`}
     </div>
     <div class="post-sidebar">
       <div class="post-meta">
@@ -527,8 +593,45 @@ function renderPost(post) {
         <h3>Tags (${post.tags.length})</h3>
         <div class="tag-list">${otherTags || "<em>No tags</em>"}</div>
       </div>
+      <div class="post-related">
+        <h3>Related Posts</h3>
+        <div id="related-grid" class="related-grid"><em class="hint">Loading...</em></div>
+      </div>
     </div>
   `;
+
+  // Load related posts based on first few tags
+  loadRelatedPosts(post);
+}
+
+async function loadRelatedPosts(post) {
+  const grid = document.getElementById("related-grid");
+  if (!grid || post.tags.length === 0) {
+    if (grid) grid.innerHTML = "<em class='hint'>No tags to find related posts</em>";
+    return;
+  }
+
+  try {
+    // Use first 2-3 tags to find similar posts
+    const queryTags = post.tags.slice(0, 3).map(t => t.name).join(" ");
+    const data = await api(`/api/posts?query=${encodeURIComponent(queryTags)}&limit=9`);
+
+    // Filter out the current post
+    const related = data.posts.filter(p => p.id !== post.id).slice(0, 8);
+
+    if (related.length === 0) {
+      grid.innerHTML = "<em class='hint'>No related posts found</em>";
+      return;
+    }
+
+    grid.innerHTML = related.map(p => `
+      <div class="related-item" onclick="viewPost(${p.id})" title="${escHtml(p.filename)}">
+        <img src="/api/thumbs/${escHtml(p.hash)}" alt="${escHtml(p.filename)}" loading="lazy">
+      </div>
+    `).join("");
+  } catch (e) {
+    grid.innerHTML = "<em class='hint'>Failed to load related posts</em>";
+  }
 }
 
 async function deletePost(id) {
@@ -1250,6 +1353,41 @@ let e621PollTimer = null;
 let e621Connected = false;
 let activeImportJobId = null;
 let importStatusPollTimer = null;
+
+// Import dropdown menu
+function showImportDropdown() {
+  const dropdown = document.getElementById("import-dropdown");
+  dropdown.style.display = "block";
+  // Close on click outside
+  setTimeout(() => {
+    document.addEventListener("click", closeImportDropdownOutside, { once: true });
+  }, 0);
+}
+
+function hideImportDropdown() {
+  document.getElementById("import-dropdown").style.display = "none";
+}
+
+function closeImportDropdownOutside(e) {
+  const dropdown = document.getElementById("import-dropdown");
+  const btn = document.getElementById("import-btn");
+  if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+    hideImportDropdown();
+  }
+}
+
+// Theme toggle
+function toggleTheme() {
+  darkMode = !darkMode;
+  document.body.classList.toggle("light-mode", !darkMode);
+  localStorage.setItem("darkMode", darkMode);
+}
+
+function restoreThemePreference() {
+  const saved = localStorage.getItem("darkMode");
+  darkMode = saved === null ? true : saved === "true";
+  document.body.classList.toggle("light-mode", !darkMode);
+}
 
 function showE621Modal() {
   e621Modal.style.display = "flex";
