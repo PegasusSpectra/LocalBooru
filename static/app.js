@@ -1391,10 +1391,13 @@ function isMobile() {
 
 function setupMobileNav() {
   const mobileNav = document.getElementById("mobile-nav");
+  const fab = document.querySelector(".fab");
   if (isMobile()) {
     mobileNav.style.display = "flex";
+    if (fab) fab.style.display = "flex";
   } else {
     mobileNav.style.display = "none";
+    if (fab) fab.style.display = "none";
   }
 }
 
