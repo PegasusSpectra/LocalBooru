@@ -35,9 +35,10 @@ echo.
 echo Host on LAN? (y/n)
 echo   y = accessible from other devices on your network (http://%LOCAL_IP%:8080)
 echo   n = localhost only (http://localhost:8080)
-set /p CHOICE="Choice: "
+set "CHOICE="
+set /p "CHOICE=Choice (y/n): "
 
-if /i "%CHOICE%"=="y" (
+if /i "!CHOICE!"=="y" (
     set BOORU_HOST=0.0.0.0
     set BOORU_PORT=8080
     echo Starting server on http://0.0.0.0:8080 (LAN accessible)
@@ -51,5 +52,21 @@ echo.
 echo Press Ctrl+C to stop the server
 echo.
 
-REM Start the server
-cargo run --release
+REM Start the server — prefer the prebuilt binary, fall back to cargo
+if exist "target\release\booru.exe" (
+    "%~dp0target\release\booru.exe"
+) else (
+    where cargo >nul 2>nul
+    if !errorlevel! equ 0 (
+        cargo run --release
+    ) else (
+        echo.
+        echo ERROR: Neither target\release\booru.exe nor cargo found.
+        echo Run "cargo build --release" first, or install Rust: https://rustup.rs
+    )
+)
+
+REM Keep the window open so errors are visible
+echo.
+echo Server stopped.
+pause
