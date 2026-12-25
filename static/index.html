@@ -301,6 +301,30 @@
           </div>
         </div>
       </div>
+
+      <!-- Mobile bottom navigation -->
+      <nav id="mobile-nav" style="display: none">
+        <button class="mobile-nav-item active" onclick="mobileNav('home')" aria-label="Home">
+          <span class="mobile-nav-icon">🏠</span>
+          <span>Home</span>
+        </button>
+        <button class="mobile-nav-item" onclick="mobileNav('pools')" aria-label="Pools">
+          <span class="mobile-nav-icon">📚</span>
+          <span>Pools</span>
+        </button>
+        <button class="mobile-nav-item" onclick="mobileNav('upload')" aria-label="Upload">
+          <span class="mobile-nav-icon">⬆️</span>
+          <span>Upload</span>
+        </button>
+        <button class="mobile-nav-item" onclick="mobileNav('random')" aria-label="Random">
+          <span class="mobile-nav-icon">🎲</span>
+          <span>Random</span>
+        </button>
+        <button class="mobile-nav-item" onclick="mobileNav('menu')" aria-label="Menu">
+          <span class="mobile-nav-icon">☰</span>
+          <span>Menu</span>
+        </button>
+      </nav>
     </div>
 
     <script src="/static/app.js"></script>

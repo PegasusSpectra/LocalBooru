@@ -41,7 +41,11 @@ document.addEventListener("DOMContentLoaded", () => {
   setupInfiniteScroll();
   restoreInfiniteScrollPref();
   restoreThemePreference();
-  window.addEventListener("resize", scheduleGalleryLayout);
+  setupMobileNav();
+  window.addEventListener("resize", () => {
+    scheduleGalleryLayout();
+    setupMobileNav();
+  });
   checkImportStatus(); // Check if an import is already running
 });
 
@@ -1377,6 +1381,66 @@ function closeImportDropdownOutside(e) {
   const btn = document.getElementById("import-btn");
   if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
     hideImportDropdown();
+  }
+}
+
+// Mobile navigation
+function isMobile() {
+  return window.innerWidth <= 768;
+}
+
+function setupMobileNav() {
+  const mobileNav = document.getElementById("mobile-nav");
+  if (isMobile()) {
+    mobileNav.style.display = "flex";
+  } else {
+    mobileNav.style.display = "none";
+  }
+}
+
+function mobileNav(section) {
+  // Update active state
+  document.querySelectorAll(".mobile-nav-item").forEach((item) => {
+    item.classList.remove("active");
+  });
+  event.target.closest(".mobile-nav-item").classList.add("active");
+
+  switch (section) {
+    case "home":
+      goHome();
+      break;
+    case "pools":
+      showPools();
+      break;
+    case "upload":
+      showUploadModal();
+      break;
+    case "random":
+      goRandom();
+      break;
+    case "menu":
+      showMobileMenu();
+      break;
+  }
+}
+
+function showMobileMenu() {
+  // Simple menu for mobile - could be expanded to a full drawer
+  const actions = [
+    { label: "Theme: " + (darkMode ? "Dark" : "Light"), action: toggleTheme },
+    { label: "Import", action: () => showE621Modal() },
+    { label: "Sync e621", action: refreshE621 },
+  ];
+
+  const choice = prompt(
+    "Menu:\n" +
+      actions.map((a, i) => `${i + 1}. ${a.label}`).join("\n") +
+      "\n\nEnter number:",
+    "1",
+  );
+
+  if (choice && actions[parseInt(choice) - 1]) {
+    actions[parseInt(choice) - 1].action();
   }
 }
 
