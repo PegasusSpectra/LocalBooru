@@ -1,0 +1,15 @@
+{
+  "name": "booru",
+  "private": true,
+  "scripts": {
+    "dev": "cargo watch -x run",
+    "build": "cargo build --release",
+    "fmt": "npx prettier --write static/",
+    "lint": "npx eslint static/*.js",
+    "start": "cargo run --release"
+  },
+  "devDependencies": {
+    "prettier": "^3.0",
+    "eslint": "^9.0"
+  }
+}

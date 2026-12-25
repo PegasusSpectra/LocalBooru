@@ -1,0 +1,13 @@
+/target
+/uploads/*
+!/uploads/.gitkeep
+/models/*
+!/models/.gitkeep
+/data/*
+!/data/.gitkeep
+node_modules
+*.db
+*.db-shm
+*.db-wal
+*.log
+build/

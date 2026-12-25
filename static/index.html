@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Booru</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Header -->
+      <header id="header">
+        <div class="header-left">
+          <h1 id="logo" onclick="goHome()">Booru</h1>
+        </div>
+        <div class="header-center">
+          <form id="search-form" onsubmit="handleSearch(event)">
+            <input
+              type="text"
+              id="search-input"
+              placeholder="Search tags... (use + or - prefixes)"
+              autocomplete="off"
+            />
+            <button type="submit">Search</button>
+          </form>
+        </div>
+        <div class="header-right">
+          <button id="upload-btn" onclick="showUploadModal()">Upload</button>
+          <button id="pools-btn" onclick="showPools()">Pools</button>
+          <button id="e621-btn" onclick="showE621Modal()">e621</button>
+          <button id="random-btn" onclick="goRandom()">Random</button>
+          <button id="refresh-btn" onclick="refreshE621()" title="Check e621 for new images and sync">⟳ Sync</button>
+        </div>
+      </header>
+
+      <!-- Import status widget (bottom-right corner, shows when an import is running) -->
+      <div id="import-status-widget" style="display: none">
+        <div class="import-widget-header">
+          <span class="import-status-spinner"></span>
+          <span id="import-status-text">Importing from e621...</span>
+        </div>
+        <div class="import-status-progress">
+          <div id="import-status-fill" class="import-status-fill" style="width: 0%"></div>
+        </div>
+        <div class="import-widget-footer">
+          <span id="import-status-percent" class="hint">0%</span>
+          <span id="import-status-count" class="hint"></span>
+        </div>
+      </div>
+
+      <!-- Main content -->
+      <main id="main">
+        <!-- Gallery view -->
+        <div id="gallery-view">
+          <div id="gallery-controls">
+            <div id="rating-filter-bar">
+              <span class="filter-label">Rating</span>
+              <div class="rating-options">
+                <button class="rating-btn active" data-rating="any" title="All ratings (0)">Any</button>
+                <button class="rating-btn" data-rating="s" title="Safe (1) — rating:safe"><span class="r-dot r-safe"></span>S · Safe</button>
+                <button class="rating-btn" data-rating="q" title="Questionable (2) — rating:questionable"><span class="r-dot r-mature"></span>Q · Questionable</button>
+                <button class="rating-btn" data-rating="e" title="Explicit (3) — rating:explicit"><span class="r-dot r-adult"></span>E · Explicit</button>
+                <button class="rating-btn" data-rating="unknown" title="Unrated posts (?)">?</button>
+              </div>
+            </div>
+            <label class="scroll-toggle" title="Keep loading posts as you scroll instead of clicking Load More">
+              <input type="checkbox" id="infinite-scroll-toggle" onchange="toggleInfiniteScroll(this)" />
+              Infinite scroll
+            </label>
+          </div>
+          <div id="tag-filter-bar"></div>
+          <div id="gallery-grid"></div>
+          <div id="load-more-container">
+            <button
+              id="load-more-btn"
+              onclick="loadMore()"
+              style="display: none"
+            >
+              Load More
+            </button>
+          </div>
+          <div id="gallery-status"></div>
+        </div>
+
+        <!-- Post detail view -->
+        <div id="post-view" style="display: none">
+          <button class="back-btn" onclick="goHome()">&larr; Back</button>
+          <div id="post-content"></div>
+        </div>
+
+        <!-- Pool list view -->
+        <div id="pool-view" style="display: none">
+          <button class="back-btn" onclick="goHome()">&larr; Back</button>
+          <h2 id="pool-list-title">Pools</h2>
+          <div class="pool-search-bar">
+            <input
+              type="text"
+              id="pool-search-input"
+              placeholder="Search pools by name or tag..."
+              oninput="filterPools()"
+            />
+            <button onclick="filterPools()">Search</button>
+          </div>
+          <p class="hint" id="pool-list-hint">
+            Import pools from your favorites with the e621 dialog, then read
+            them here like a webcomic.
+          </p>
+          <div id="pool-list"></div>
+        </div>
+
+        <!-- Pool reader view (webcomic style) -->
+        <div id="reader-view" style="display: none">
+          <div class="reader-toolbar">
+            <button class="back-btn" onclick="showPools()">&larr; Pools</button>
+            <span id="reader-title"></span>
+            <span id="reader-progress" class="hint"></span>
+          </div>
+          <div id="reader-pages"></div>
+          <div class="reader-nav">
+            <button onclick="readerPrev()">&uarr; Previous page</button>
+            <button onclick="readerNext()">Next page &darr;</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Upload modal -->
+      <div id="upload-modal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close-btn" onclick="hideUploadModal()">&times;</span>
+          <h2>Upload Image</h2>
+          <div id="drop-zone">
+            <p>Drag &amp; drop images here or click to select</p>
+            <input
+              type="file"
+              id="file-input"
+              multiple
+              accept="image/*"
+              style="display: none"
+            />
+          </div>
+          <div id="upload-progress"></div>
+        </div>
+      </div>
+
+      <!-- e621 import modal -->
+      <div id="e621-modal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close-btn" onclick="hideE621Modal()">&times;</span>
+          <h2>e621</h2>
+
+          <!-- Account section -->
+          <div id="e621-account" class="e621-account">
+            <div id="e621-account-connected" style="display: none">
+              <span
+                >Logged in as <strong id="e621-account-name"></strong>
+                <span id="e621-account-uid" class="hint"></span
+              ></span>
+              <button class="small-btn" onclick="disconnectE621()">
+                Disconnect
+              </button>
+            </div>
+            <div id="e621-account-login">
+              <div class="e621-fields">
+                <label
+                  >Username
+                  <input
+                    type="text"
+                    id="e621-login"
+                    placeholder="your e621 username"
+                    autocomplete="off"
+                /></label>
+                <label
+                  >API key
+                  <input
+                    type="password"
+                    id="e621-api-key"
+                    placeholder="from e621.net &rarr; My Info"
+                    autocomplete="off"
+                /></label>
+                <label
+                  >User ID <span class="hint">(optional — auto-detected)</span>
+                  <input
+                    type="number"
+                    id="e621-user-id"
+                    placeholder="e.g. 12345"
+                /></label>
+              </div>
+              <button id="e621-connect-btn" onclick="connectE621()">
+                Connect
+              </button>
+            </div>
+            <div id="e621-account-msg" class="hint"></div>
+          </div>
+
+          <hr class="e621-divider" />
+
+          <div class="e621-tabs">
+            <label
+              ><input
+                type="radio"
+                name="e621-mode"
+                value="tags"
+                checked
+                onchange="toggleE621Mode()"
+              />
+              By tags</label
+            >
+            <label
+              ><input
+                type="radio"
+                name="e621-mode"
+                value="favorites"
+                onchange="toggleE621Mode()"
+              />
+              Favorites</label
+            >
+            <label
+              ><input
+                type="radio"
+                name="e621-mode"
+                value="pools"
+                onchange="toggleE621Mode()"
+              />
+              Pools</label
+            >
+          </div>
+          <div id="e621-tags-fields" class="e621-fields">
+            <label
+              >Tags
+              <input
+                type="text"
+                id="e621-tags"
+                placeholder="e.g. sunset beach -racecar"
+            /></label>
+          </div>
+          <div id="e621-fav-fields" class="e621-fields" style="display: none">
+            <p class="hint" id="e621-fav-hint">
+              Imports the favorites of your connected e621 account.
+            </p>
+          </div>
+          <div id="e621-pool-fields" class="e621-fields" style="display: none">
+            <p class="hint" id="e621-pool-hint">
+              Imports every pool your favorites belong to — the whole pool, not
+              just the favorited post — in reading order.
+            </p>
+            <div id="e621-pool-list" class="pool-import-list">Loading pools...</div>
+            <label class="e621-pool-select-all">
+              <input type="checkbox" id="e621-pool-select-all" onchange="toggleAllPools(this)" />
+              Select all
+            </label>
+          </div>
+          <label class="e621-limit"
+            >Posts to import
+            <input
+              type="number"
+              id="e621-limit"
+              value="20"
+              min="1"
+              max="10000"
+              title="Up to 100 per page — larger limits paginate automatically"
+          /></label>
+          <button id="e621-start" onclick="startE621Import(event)">
+            Start Import
+          </button>
+          <div id="e621-progress"></div>
+        </div>
+      </div>
+
+      <!-- Tag autocomplete dropdown -->
+      <div id="autocomplete-dropdown" style="display: none"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

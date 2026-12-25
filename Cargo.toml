@@ -1,0 +1,28 @@
+[package]
+name = "booru"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "booru-gui"
+path = "src/bin/booru_gui.rs"
+
+[dependencies]
+actix-web = "4"
+actix-files = "0.6"
+actix-rt = "2"
+actix-multipart = "0.6"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.31", features = ["bundled"] }
+image = "0.25"
+sha2 = "0.10"
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+anyhow = "1"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+form_urlencoded = "1"
+eframe = "0.27"

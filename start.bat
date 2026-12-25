@@ -1,0 +1,55 @@
+@echo off
+setlocal enabledelayedexpansion
+REM Booru server start script for Windows
+REM Asks about LAN hosting, then starts the web server
+
+cd /d "%~dp0"
+
+REM Check if server is already running on port 8080
+netstat -ano | findstr ":8080" | findstr "LISTENING" >nul
+if %errorlevel% equ 0 (
+    echo === Booru Server ===
+    echo.
+    echo ERROR: Server is already running on port 8080!
+    echo.
+    echo To stop the existing server, run: taskkill /F /IM booru.exe
+    echo Or find the process: netstat -ano ^| findstr :8080
+    echo.
+    pause
+    exit /b 1
+)
+
+REM Detect local IP
+for /f "tokens=2 delims=:" %%i in ('ipconfig ^| findstr /i "IPv4"') do (
+    set LOCAL_IP=%%i
+    set LOCAL_IP=!LOCAL_IP: =!
+    goto :found_ip
+)
+:found_ip
+if not defined LOCAL_IP set LOCAL_IP=127.0.0.1
+
+echo === Booru Server ===
+echo.
+echo Local IP detected: %LOCAL_IP%
+echo.
+echo Host on LAN? (y/n)
+echo   y = accessible from other devices on your network (http://%LOCAL_IP%:8080)
+echo   n = localhost only (http://localhost:8080)
+set /p CHOICE="Choice: "
+
+if /i "%CHOICE%"=="y" (
+    set BOORU_HOST=0.0.0.0
+    set BOORU_PORT=8080
+    echo Starting server on http://0.0.0.0:8080 (LAN accessible)
+) else (
+    set BOORU_HOST=127.0.0.1
+    set BOORU_PORT=8080
+    echo Starting server on http://127.0.0.1:8080 (localhost only)
+)
+
+echo.
+echo Press Ctrl+C to stop the server
+echo.
+
+REM Start the server
+cargo run --release
