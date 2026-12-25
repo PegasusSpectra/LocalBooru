@@ -653,6 +653,10 @@ a:focus-visible {
   cursor: grab;
   border-radius: var(--radius-sm);
   background: var(--panel);
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
 }
 
 .zoomable-wrap:active {
@@ -666,6 +670,12 @@ a:focus-visible {
   object-fit: contain;
   transition: transform 0.1s ease-out;
   transform-origin: center center;
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  pointer-events: auto;
 }
 
 .zoomable-wrap img.zoomed {

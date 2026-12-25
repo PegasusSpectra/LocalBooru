@@ -283,6 +283,9 @@ function setupZoomPan() {
   const img = document.getElementById("zoomable-img");
   if (!wrap || !img) return;
 
+  // Prevent native image drag
+  img.addEventListener("dragstart", (e) => e.preventDefault());
+
   // Scroll to zoom
   wrap.addEventListener("wheel", (e) => {
     e.preventDefault();
@@ -294,6 +297,7 @@ function setupZoomPan() {
   // Drag to pan
   wrap.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
+    e.preventDefault();
     zoomState.isDragging = true;
     zoomState.startX = e.clientX - zoomState.x;
     zoomState.startY = e.clientY - zoomState.y;
