@@ -19,11 +19,20 @@ if %errorlevel% equ 0 (
     exit /b 1
 )
 
-REM Detect local IP
-for /f "tokens=2 delims=:" %%i in ('ipconfig ^| findstr /i "IPv4"') do (
-    set LOCAL_IP=%%i
-    set LOCAL_IP=!LOCAL_IP: =!
-    goto :found_ip
+REM Detect local IP — use the interface with the default route (the real LAN
+REM adapter), skipping link-local (169.254.*) and virtual adapters
+set "LOCAL_IP="
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-NetIPConfiguration | Where-Object {$_.IPv4DefaultGateway -ne $null -and $_.IPv4Address.IPAddress -notlike '169.254.*'} | Select-Object -First 1).IPv4Address.IPAddress"`) do set "LOCAL_IP=%%i"
+if not defined LOCAL_IP (
+    REM Fallback: first IPv4 that isn't link-local
+    for /f "tokens=2 delims=:" %%i in ('ipconfig ^| findstr /i "IPv4"') do (
+        set "TMP_IP=%%i"
+        set "TMP_IP=!TMP_IP: =!"
+        if not "!TMP_IP:~0,8!"=="169.254." (
+            set "LOCAL_IP=!TMP_IP!"
+            goto :found_ip
+        )
+    )
 )
 :found_ip
 if not defined LOCAL_IP set LOCAL_IP=127.0.0.1

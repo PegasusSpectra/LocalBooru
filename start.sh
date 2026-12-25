@@ -17,10 +17,14 @@ if lsof -Pi :8080 -sTCP:LISTEN -t >/dev/null 2>&1 || netstat -tuln 2>/dev/null |
   exit 1
 fi
 
-# Detect local IP for LAN option
-LOCAL_IP=$(ipconfig | grep -A 4 "Wireless LAN adapter Wi-Fi" | grep "IPv4" | sed 's/.*: //' | tr -d '\r' || echo "127.0.0.1")
-if [ -z "$LOCAL_IP" ] || [ "$LOCAL_IP" == "127.0.0.1" ]; then
-  LOCAL_IP=$(ipconfig | grep -A 4 "Ethernet adapter" | grep "IPv4" | sed 's/.*: //' | tr -d '\r' || echo "127.0.0.1")
+# Detect local IP for LAN option — prefer the interface with the default route
+LOCAL_IP=$(powershell -NoProfile -Command "(Get-NetIPConfiguration | Where-Object {\$_.IPv4DefaultGateway -ne \$null -and \$_.IPv4Address.IPAddress -notlike '169.254.*'} | Select-Object -First 1).IPv4Address.IPAddress" 2>/dev/null | tr -d '\r' || echo "")
+if [ -z "$LOCAL_IP" ]; then
+  # Fallback: first non-link-local IPv4 from ipconfig
+  LOCAL_IP=$(ipconfig | grep "IPv4" | sed 's/.*: //' | tr -d ' \r' | grep -v "^169\.254\." | head -1 || echo "127.0.0.1")
+fi
+if [ -z "$LOCAL_IP" ]; then
+  LOCAL_IP="127.0.0.1"
 fi
 
 echo "=== Booru Server ==="
