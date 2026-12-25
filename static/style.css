@@ -380,12 +380,12 @@ a:focus-visible {
 }
 
 .logo-local {
-  color: var(--muted);
-  font-weight: 600;
+  color: var(--text);
+  font-weight: 800;
 }
 
 .logo-booru {
-  color: var(--accent);
+  color: #ff9900; /* Pornhub-style orange */
   font-weight: 800;
 }
 
