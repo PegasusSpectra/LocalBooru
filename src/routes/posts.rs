@@ -21,8 +21,15 @@ pub async fn list_posts(
     let search_query = query.get("query").map(|s| s.as_str());
     let rating = query.get("rating").map(|s| s.as_str());
     let order = query.get("order").map(|s| s.as_str());
+    let fav_only = query
+        .get("fav")
+        .map(|f| f == "1" || f.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    // Source-site filter: board id ("e621", "danbooru", ...) or "local" for
+    // manual uploads.
+    let site = query.get("site").map(|s| s.as_str());
 
-    match db.list_posts(page, limit, search_query, rating, order) {
+    match db.list_posts(page, limit, search_query, rating, order, fav_only, site) {
         Ok((posts, total)) => HttpResponse::Ok().json(PostListResponse {
             posts,
             total,
@@ -175,6 +182,7 @@ pub async fn upload_post(
         Some(file_bytes.len() as i64),
         mime_type.as_deref(),
         None,
+        None,
     ) {
         Ok(id) => id,
         Err(e) => {
@@ -287,6 +295,112 @@ pub async fn update_post(
             error!("Failed to fetch updated post: {}", e);
             HttpResponse::InternalServerError().json(ApiError {
                 error: "Failed to fetch updated post".to_string(),
+            })
+        }
+    }
+}
+
+/// POST /api/posts/{id}/favorite — toggle the local star flag.
+pub async fn set_favorite(
+    db: web::Data<Db>,
+    path: web::Path<i64>,
+    body: web::Json<FavoriteRequest>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    if let Err(e) = db.set_favorite(id, body.favorite) {
+        error!("Failed to set favorite on post {}: {}", id, e);
+        return HttpResponse::InternalServerError().json(ApiError {
+            error: "Failed to update favorite".to_string(),
+        });
+    }
+    HttpResponse::Ok().json(serde_json::json!({ "ok": true, "favorite": body.favorite }))
+}
+
+/// POST /api/posts/{id}/tags — attach/detach tags without replacing the rest.
+pub async fn edit_post_tags(
+    db: web::Data<Db>,
+    path: web::Path<i64>,
+    body: web::Json<TagsEditRequest>,
+) -> HttpResponse {
+    let id = path.into_inner();
+
+    // Verify the post exists first
+    match db.get_post_by_id(id) {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return HttpResponse::NotFound().json(ApiError {
+                error: "Post not found".to_string(),
+            })
+        }
+        Err(e) => {
+            error!("Failed to load post {}: {}", id, e);
+            return HttpResponse::InternalServerError().json(ApiError {
+                error: "Failed to load post".to_string(),
+            });
+        }
+    }
+
+    let mut added = 0;
+    if !body.add.is_empty() {
+        match db.add_post_tags(id, &body.add) {
+            Ok(n) => added = n,
+            Err(e) => {
+                error!("Failed to add tags to post {}: {}", id, e);
+                return HttpResponse::InternalServerError().json(ApiError {
+                    error: "Failed to add tags".to_string(),
+                });
+            }
+        }
+    }
+    let mut removed = 0;
+    for name in &body.remove {
+        match db.remove_post_tag(id, name) {
+            Ok(true) => removed += 1,
+            Ok(false) => {}
+            Err(e) => {
+                error!("Failed to remove tag '{}' from post {}: {}", name, id, e);
+            }
+        }
+    }
+
+    match db.get_post_by_id(id) {
+        Ok(Some(post)) => HttpResponse::Ok().json(serde_json::json!({
+            "ok": true,
+            "added": added,
+            "removed": removed,
+            "post": post,
+        })),
+        Ok(None) => HttpResponse::InternalServerError().json(ApiError {
+            error: "Post vanished after tag edit".to_string(),
+        }),
+        Err(e) => {
+            error!("Failed to fetch post {}: {}", id, e);
+            HttpResponse::InternalServerError().json(ApiError {
+                error: "Failed to fetch updated post".to_string(),
+            })
+        }
+    }
+}
+
+/// GET /api/posts/{id}/duplicates — other posts with identical dimensions and
+/// filesize (likely re-encodes of the same artwork).
+pub async fn get_duplicates(
+    db: web::Data<Db>,
+    path: web::Path<i64>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    match db.find_similar_files(id) {
+        Ok(posts) => HttpResponse::Ok().json(serde_json::json!({
+            "duplicates": posts.into_iter().map(|p| serde_json::json!({
+                "id": p.id,
+                "hash": p.hash,
+                "filename": p.filename,
+            })).collect::<Vec<_>>(),
+        })),
+        Err(e) => {
+            error!("Failed to find duplicates for post {}: {}", id, e);
+            HttpResponse::InternalServerError().json(ApiError {
+                error: "Failed to look up duplicates".to_string(),
             })
         }
     }

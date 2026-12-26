@@ -7,7 +7,7 @@ use crate::models::*;
 #[derive(Clone)]
 pub struct Db(pub Arc<Mutex<Connection>>);
 
-const POST_SELECT: &str = "SELECT id, hash, filename, width, height, filesize, mime_type, rating, source, created_at, score, tag_status, e621_id FROM posts";
+const POST_SELECT: &str = "SELECT id, hash, filename, width, height, filesize, mime_type, rating, source, created_at, score, tag_status, e621_id, favorite, source_site FROM posts";
 
 fn post_from_row(row: &Row) -> rusqlite::Result<Post> {
     Ok(Post {
@@ -24,6 +24,8 @@ fn post_from_row(row: &Row) -> rusqlite::Result<Post> {
         score: row.get(10)?,
         tag_status: row.get(11)?,
         e621_id: row.get(12)?,
+        favorite: row.get::<_, i64>(13)? != 0,
+        source_site: row.get(14)?,
         tags: vec![],
     })
 }
@@ -128,6 +130,37 @@ impl Db {
         conn.execute_batch(
             "CREATE INDEX IF NOT EXISTS idx_posts_e621_id ON posts(e621_id);",
         )?;
+
+        // Source site for multi-board imports (e621 / danbooru / safebooru /
+        // gelbooru / konachan). External ids are only unique per site, so
+        // dedup keys on (source_site, e621_id).
+        let has_source_site: bool = conn
+            .prepare("SELECT 1 FROM pragma_table_info('posts') WHERE name = 'source_site'")?
+            .exists([])?;
+        if !has_source_site {
+            conn.execute_batch("ALTER TABLE posts ADD COLUMN source_site TEXT")?;
+            // Everything imported so far came from e621
+            conn.execute(
+                "UPDATE posts SET source_site = 'e621' WHERE e621_id IS NOT NULL",
+                [],
+            )?;
+            conn.execute_batch(
+                "CREATE INDEX IF NOT EXISTS idx_posts_source ON posts(source_site, e621_id);",
+            )?;
+        }
+
+        // Local favorites (starred posts) — single-user bookmark flag.
+        let has_favorite: bool = conn
+            .prepare("SELECT 1 FROM pragma_table_info('posts') WHERE name = 'favorite'")?
+            .exists([])?;
+        if !has_favorite {
+            conn.execute_batch(
+                "ALTER TABLE posts ADD COLUMN favorite INTEGER DEFAULT 0;",
+            )?;
+            conn.execute_batch(
+                "CREATE INDEX IF NOT EXISTS idx_posts_favorite ON posts(favorite);",
+            )?;
+        }
         Ok(())
     }
 
@@ -139,20 +172,34 @@ impl Db {
         height: Option<i64>,
         filesize: Option<i64>,
         mime_type: Option<&str>,
+        site: Option<&str>,
         e621_id: Option<i64>,
     ) -> Result<i64> {
         let conn = self.0.lock().unwrap();
         conn.execute(
-            "INSERT INTO posts (hash, filename, width, height, filesize, mime_type, e621_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            params![hash, filename, width, height, filesize, mime_type, e621_id],
+            "INSERT INTO posts (hash, filename, width, height, filesize, mime_type, source_site, e621_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            params![hash, filename, width, height, filesize, mime_type, site, e621_id],
         )?;
         Ok(conn.last_insert_rowid())
+    }
+
+    /// Find a post previously imported from this external site id.
+    /// `e621_id` doubles as the generic external-id column; `site` names the
+    /// source board so ids from different sites never collide.
+    pub fn get_post_by_source(&self, site: &str, ext_id: i64) -> Result<Option<Post>> {
+        self.query_post(
+            &format!("{} WHERE source_site = ? AND e621_id = ?", POST_SELECT),
+            &[&site, &ext_id],
+        )
     }
 
     /// Find a post previously imported from this e621 post ID.
     pub fn get_post_by_e621_id(&self, e621_id: i64) -> Result<Option<Post>> {
         self.query_post(
-            &format!("{} WHERE e621_id = ?", POST_SELECT),
+            &format!(
+                "{} WHERE e621_id = ? AND (source_site IS NULL OR source_site = 'e621')",
+                POST_SELECT
+            ),
             &[&e621_id],
         )
     }
@@ -203,6 +250,8 @@ impl Db {
         query: Option<&str>,
         rating: Option<&str>,
         order: Option<&str>,
+        fav_only: bool,
+        site: Option<&str>,
     ) -> Result<(Vec<Post>, i64)> {
         let offset = (page - 1) * limit;
 
@@ -244,6 +293,22 @@ impl Db {
             param_values.push(r.to_string());
         }
 
+        if fav_only {
+            where_clauses.push("p.favorite = 1".to_string());
+        }
+
+        // Source-site filter: "local" = manual uploads (no source_site),
+        // anything else matches the board id exactly ("e621", "danbooru", ...)
+        if let Some(s) = site {
+            if s == "local" {
+                where_clauses.push("p.source_site IS NULL".to_string());
+            } else {
+                idx += 1;
+                where_clauses.push(format!("p.source_site = ?{}", idx));
+                param_values.push(s.to_string());
+            }
+        }
+
         let where_sql = if where_clauses.is_empty() {
             String::new()
         } else {
@@ -267,7 +332,7 @@ impl Db {
             )?;
 
             let list_sql = format!(
-                "SELECT p.id, p.hash, p.filename, p.width, p.height, p.filesize, p.mime_type, p.rating, p.source, p.created_at, p.score, p.tag_status, p.e621_id FROM posts p {} {} LIMIT ? OFFSET ?",
+                "SELECT p.id, p.hash, p.filename, p.width, p.height, p.filesize, p.mime_type, p.rating, p.source, p.created_at, p.score, p.tag_status, p.e621_id, p.favorite, p.source_site FROM posts p {} {} LIMIT ? OFFSET ?",
                 where_sql, order_sql
             );
             let mut stmt = conn.prepare(&list_sql)?;
@@ -293,6 +358,8 @@ impl Db {
                             score: row.get(10)?,
                             tag_status: row.get(11)?,
                             e621_id: row.get(12)?,
+                            favorite: row.get::<_, i64>(13)? != 0,
+                            source_site: row.get(14)?,
                             tags: vec![],
                         })
                     },
@@ -385,6 +452,116 @@ impl Db {
             conn.execute("UPDATE tags SET count = count + 1 WHERE id = ?", params![tag_id])?;
         }
         Ok(())
+    }
+
+    /// Toggle the local favorite (star) flag on a post.
+    pub fn set_favorite(&self, post_id: i64, favorite: bool) -> Result<()> {
+        let conn = self.0.lock().unwrap();
+        conn.execute(
+            "UPDATE posts SET favorite = ? WHERE id = ?",
+            params![favorite as i64, post_id],
+        )?;
+        Ok(())
+    }
+
+    /// Attach tags to a post without touching existing ones. Existing tag
+    /// rows keep their category/confidence; counts only move for links that
+    /// are actually created (unlike set_post_tags, which replaces everything).
+    pub fn add_post_tags(&self, post_id: i64, names: &[String]) -> Result<usize> {
+        let conn = self.0.lock().unwrap();
+        let mut added = 0;
+        for name in names {
+            let name = name.trim();
+            if name.is_empty() {
+                continue;
+            }
+            conn.execute(
+                "INSERT OR IGNORE INTO tags (name) VALUES (?)",
+                params![name],
+            )?;
+            let tag_id: i64 = conn.query_row(
+                "SELECT id FROM tags WHERE name = ?",
+                params![name],
+                |row| row.get(0),
+            )?;
+            // Only count/link if this post doesn't already carry the tag
+            let linked: bool = conn.query_row(
+                "SELECT 1 FROM post_tags WHERE post_id = ? AND tag_id = ?",
+                params![post_id, tag_id],
+                |row| row.get::<_, i64>(0),
+            ).map(|_| true).unwrap_or(false);
+            if !linked {
+                conn.execute(
+                    "INSERT INTO post_tags (post_id, tag_id, confidence) VALUES (?, ?, 1.0)",
+                    params![post_id, tag_id],
+                )?;
+                conn.execute("UPDATE tags SET count = count + 1 WHERE id = ?", params![tag_id])?;
+                added += 1;
+            }
+        }
+        Ok(added)
+    }
+
+    /// Detach a tag from a post (by name). Decrements the tag count and
+    /// removes the tag row once nothing references it anymore.
+    pub fn remove_post_tag(&self, post_id: i64, name: &str) -> Result<bool> {
+        let conn = self.0.lock().unwrap();
+        let removed: bool = conn.query_row(
+            "SELECT 1 FROM post_tags pt JOIN tags t ON pt.tag_id = t.id
+             WHERE pt.post_id = ? AND t.name = ?",
+            params![post_id, name],
+            |row| row.get::<_, i64>(0),
+        )
+        .map(|_| true)
+        .unwrap_or(false);
+        if !removed {
+            return Ok(false);
+        }
+        conn.execute(
+            "DELETE FROM post_tags WHERE post_id = ? AND tag_id =
+             (SELECT id FROM tags WHERE name = ?)",
+            params![post_id, name],
+        )?;
+        conn.execute(
+            "UPDATE tags SET count = MAX(count - 1, 0) WHERE id =
+             (SELECT id FROM tags WHERE name = ?)",
+            params![name],
+        )?;
+        // Clean up the tag row if no post carries it anymore
+        conn.execute(
+            "DELETE FROM tags WHERE name = ? AND id NOT IN (SELECT tag_id FROM post_tags)",
+            params![name],
+        )?;
+        Ok(true)
+    }
+
+    /// Posts that share dimensions + filesize with this one but a different
+    /// file hash — i.e. likely re-encodes/duplicates of the same artwork.
+    pub fn find_similar_files(&self, post_id: i64) -> Result<Vec<Post>> {
+        let base = self.query_post(
+            &format!("{} WHERE id = ?", POST_SELECT),
+            &[&post_id],
+        )?;
+        let base = match base {
+            Some(b) => b,
+            None => return Ok(vec![]),
+        };
+        if base.width.is_none() || base.filesize.is_none() {
+            return Ok(vec![]);
+        }
+        let conn = self.0.lock().unwrap();
+        let mut stmt = conn.prepare(&format!(
+            "{} WHERE id != ? AND width = ? AND height = ? AND filesize = ?",
+            POST_SELECT
+        ))?;
+        let posts = stmt
+            .query_map(
+                params![post_id, base.width, base.height, base.filesize],
+                post_from_row,
+            )?
+            .filter_map(|r| r.ok())
+            .collect();
+        Ok(posts)
     }
 
     pub fn set_tag_status(&self, post_id: i64, status: &str) -> Result<()> {
@@ -633,7 +810,7 @@ impl Db {
             )?;
 
             let mut stmt = conn.prepare(
-                "SELECT p.id, p.hash, p.filename, p.width, p.height, p.filesize, p.mime_type, p.rating, p.source, p.created_at, p.score, p.tag_status FROM posts p JOIN post_tags pt ON p.id = pt.post_id WHERE pt.tag_id = ? ORDER BY p.id DESC LIMIT ? OFFSET ?",
+                "SELECT p.id, p.hash, p.filename, p.width, p.height, p.filesize, p.mime_type, p.rating, p.source, p.created_at, p.score, p.tag_status, p.e621_id, p.favorite, p.source_site FROM posts p JOIN post_tags pt ON p.id = pt.post_id WHERE pt.tag_id = ? ORDER BY p.id DESC LIMIT ? OFFSET ?",
             )?;
             let posts = stmt
                 .query_map(params![tag_id, limit, offset], post_from_row)?

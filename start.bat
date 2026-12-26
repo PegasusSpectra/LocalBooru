@@ -61,6 +61,13 @@ echo.
 echo Press Ctrl+C to stop the server
 echo.
 
+REM Start the e621 auto-tagger daemon in a minimized window.
+REM The script guards itself with a pidfile, so double-starts exit immediately.
+where python >nul 2>nul
+if !errorlevel! equ 0 (
+    start "Booru e621 tagger" /min cmd /c "python -I scripts\e621_tagger.py data\booru.db --watch --interval 30"
+)
+
 REM Start the server — prefer the prebuilt binary, fall back to cargo
 if exist "target\release\booru.exe" (
     "%~dp0target\release\booru.exe"

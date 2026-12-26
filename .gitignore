@@ -12,3 +12,10 @@ node_modules
 *.log
 build/booru-gui-full.exe
 summary/
+shots/
+
+# Local-only build tools / agent artifacts (kept on disk, never committed)
+/appdata/
+/.unsloth-packages/
+/Microsoft/
+__pycache__/

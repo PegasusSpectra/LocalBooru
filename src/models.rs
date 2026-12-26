@@ -15,6 +15,11 @@ pub struct Post {
     pub score: i64,
     pub tag_status: String,
     pub e621_id: Option<i64>,
+    /// Source board for imported posts ("e621", "danbooru", "safebooru",
+    /// "gelbooru", "konachan"); null for manual uploads
+    pub source_site: Option<String>,
+    /// Local bookmark flag (starred posts)
+    pub favorite: bool,
     pub tags: Vec<Tag>,
 }
 
@@ -61,6 +66,21 @@ pub struct UpdatePostRequest {
     pub rating: Option<String>,
     pub source: Option<String>,
     pub tags: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct FavoriteRequest {
+    pub favorite: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TagsEditRequest {
+    /// Tag names to attach (created if unknown)
+    #[serde(default)]
+    pub add: Vec<String>,
+    /// Tag names to detach from this post
+    #[serde(default)]
+    pub remove: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

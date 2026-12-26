@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Booru</title>
-    <link rel="stylesheet" href="/static/style.css?v=3" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/style.css?v=5" />
   </head>
   <body>
     <div id="app">
@@ -49,6 +50,10 @@
           <span id="import-status-percent" class="hint">0%</span>
           <span id="import-status-count" class="hint"></span>
         </div>
+        <div id="import-status-controls" style="display: none">
+          <button id="import-pause-btn" onclick="importControl('pause')" title="Pause between batches">⏸ Pause</button>
+          <button onclick="importControl('cancel')" title="Stop after the current batch">✕ Cancel</button>
+        </div>
       </div>
 
       <!-- Main content -->
@@ -64,13 +69,22 @@
                 <button class="rating-btn" data-rating="q" title="Questionable (2) — rating:questionable"><span class="r-dot r-mature"></span>Q · Questionable</button>
                 <button class="rating-btn" data-rating="e" title="Explicit (3) — rating:explicit"><span class="r-dot r-adult"></span>E · Explicit</button>
                 <button class="rating-btn" data-rating="unknown" title="Unrated posts (?)">?</button>
+                <button class="rating-btn fav-filter-btn" id="fav-filter-btn" onclick="setFavFilter()" title="Only starred (favorited) posts">★ Favorites</button>
               </div>
             </div>
             <label class="scroll-toggle" title="Keep loading posts as you scroll instead of clicking Load More">
               <input type="checkbox" id="infinite-scroll-toggle" onchange="toggleInfiniteScroll(this)" />
               Infinite scroll
             </label>
+            <div class="gallery-tools">
+              <button id="select-mode-btn" onclick="toggleBulkMode()" title="Select multiple posts for bulk actions">☑ Select</button>
+              <div class="saved-search-wrap">
+                <button id="saved-search-btn" onclick="toggleSavedSearchMenu(event)" title="Saved searches and filter presets">★ Saved ▾</button>
+                <div id="saved-search-menu" class="dropdown-menu" style="display: none"></div>
+              </div>
+            </div>
           </div>
+          <div id="source-filter-bar"></div>
           <div id="tag-filter-bar"></div>
           <div id="gallery-grid"></div>
           <div id="load-more-container">
@@ -269,6 +283,42 @@
         </div>
       </div>
 
+      <!-- Board import modal (Danbooru / Safebooru / Gelbooru / Konachan) -->
+      <div id="board-modal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close-btn" onclick="hideBoardModal()">&times;</span>
+          <h2 id="board-modal-title">Import</h2>
+          <div class="e621-fields">
+            <label class="e621-fields"
+              >Tags (space-separated, empty = newest)
+              <input type="text" id="board-tags" placeholder="e.g. original furry" autocomplete="off" />
+            </label>
+            <label class="e621-limit"
+              >Posts to import
+              <input type="number" id="board-limit" value="20" min="1" max="10000" />
+            </label>
+          </div>
+          <div id="board-creds" style="display: none">
+            <div class="e621-divider"></div>
+            <div id="board-creds-status" class="hint"></div>
+            <div class="board-creds-inputs">
+              <input type="text" id="board-api-key" placeholder="API key" autocomplete="off" />
+              <input type="text" id="board-user-id" placeholder="User ID" autocomplete="off" />
+            </div>
+            <div class="board-creds-actions">
+              <button class="small-btn" onclick="saveBoardCreds()">Save credentials</button>
+              <button class="small-btn" onclick="forgetBoardCreds()">Forget</button>
+              <label class="board-creds-once">
+                <input type="checkbox" id="board-creds-once" />
+                use for this job only
+              </label>
+            </div>
+          </div>
+          <button id="board-start" onclick="startBoardImport()">Start Import</button>
+          <div id="board-progress"></div>
+        </div>
+      </div>
+
       <!-- Tag autocomplete dropdown -->
       <div id="autocomplete-dropdown" style="display: none"></div>
 
@@ -281,59 +331,103 @@
             <div class="dropdown-desc">Import by tags, favorites, or pools</div>
           </div>
         </div>
-        <div class="dropdown-item disabled">
+        <div class="dropdown-item" onclick="showBoardImport('danbooru'); hideImportDropdown()">
           <span class="dropdown-icon">🖼️</span>
           <div>
             <div class="dropdown-title">Danbooru</div>
-            <div class="dropdown-desc">Coming soon</div>
+            <div class="dropdown-desc">Import posts by tag</div>
           </div>
         </div>
-        <div class="dropdown-item disabled">
+        <div class="dropdown-item" onclick="showBoardImport('safebooru'); hideImportDropdown()">
           <span class="dropdown-icon">💙</span>
           <div>
             <div class="dropdown-title">Safebooru</div>
-            <div class="dropdown-desc">Coming soon</div>
+            <div class="dropdown-desc">Import posts by tag (SFW)</div>
           </div>
         </div>
-        <div class="dropdown-item disabled">
-          <span class="dropdown-icon">🔞</span>
+        <div class="dropdown-item" onclick="showBoardImport('gelbooru'); hideImportDropdown()">
+          <span class="dropdown-icon">🐙</span>
           <div>
             <div class="dropdown-title">Gelbooru</div>
-            <div class="dropdown-desc">Coming soon</div>
+            <div class="dropdown-desc">Import posts by tag (needs API key)</div>
+          </div>
+        </div>
+        <div class="dropdown-item" onclick="showBoardImport('konachan'); hideImportDropdown()">
+          <span class="dropdown-icon">🌸</span>
+          <div>
+            <div class="dropdown-title">Konachan</div>
+            <div class="dropdown-desc">Import posts by tag</div>
           </div>
         </div>
       </div>
 
       <!-- Mobile bottom navigation -->
       <nav id="mobile-nav" style="display: none">
-        <button class="mobile-nav-item active" onclick="mobileNav('home')" aria-label="Home">
+        <button class="mobile-nav-item active" data-nav="home" onclick="mobileNav('home')" aria-label="Home">
           <span class="mobile-nav-icon">🏠</span>
           <span>Home</span>
         </button>
-        <button class="mobile-nav-item" onclick="mobileNav('pools')" aria-label="Pools">
+        <button class="mobile-nav-item" data-nav="pools" onclick="mobileNav('pools')" aria-label="Pools">
           <span class="mobile-nav-icon">📚</span>
           <span>Pools</span>
         </button>
-        <button class="mobile-nav-item" onclick="mobileNav('upload')" aria-label="Upload">
+        <button class="mobile-nav-item" data-nav="upload" onclick="mobileNav('upload')" aria-label="Upload">
           <span class="mobile-nav-icon">⬆️</span>
           <span>Upload</span>
         </button>
-        <button class="mobile-nav-item" onclick="mobileNav('random')" aria-label="Random">
+        <button class="mobile-nav-item" data-nav="random" onclick="mobileNav('random')" aria-label="Random">
           <span class="mobile-nav-icon">🎲</span>
           <span>Random</span>
         </button>
-        <button class="mobile-nav-item" onclick="mobileNav('menu')" aria-label="Menu">
+        <button class="mobile-nav-item" data-nav="menu" onclick="mobileNav('menu')" aria-label="Menu">
           <span class="mobile-nav-icon">☰</span>
           <span>Menu</span>
         </button>
       </nav>
 
+      <!-- Mobile bottom-sheet menu (theme / import / sync) -->
+      <div id="mobile-menu" class="mobile-sheet" style="display: none">
+        <div class="mobile-sheet-backdrop" onclick="hideMobileMenu()"></div>
+        <div class="mobile-sheet-panel">
+          <h3>Menu</h3>
+          <button onclick="toggleTheme(); updateMobileMenuLabels()">
+            <span>◐</span><span id="mm-theme-label">Switch to light mode</span>
+          </button>
+          <button onclick="hideMobileMenu(); showE621Modal()">
+            <span>🎨</span><span>Import from e621</span>
+          </button>
+          <button onclick="hideMobileMenu(); refreshE621()">
+            <span>⟳</span><span>Sync e621</span>
+          </button>
+          <button onclick="hideMobileMenu()">
+            <span>✕</span><span>Close</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Floating action button for mobile -->
       <button class="fab" onclick="showUploadModal()" aria-label="Quick upload" style="display: none">
         ➕
       </button>
+
+      <!-- Full-window drop target for drag & drop uploads -->
+      <div id="drag-overlay" style="display: none">
+        <div class="drag-overlay-card">
+          <span class="drag-overlay-icon">📥</span>
+          <span>Drop images to upload</span>
+        </div>
+      </div>
+
+      <!-- Bulk selection action bar (floating, bottom center) -->
+      <div id="bulk-bar" style="display: none"></div>
+
+      <!-- Right-click menu for gallery tiles -->
+      <div id="tile-context-menu" class="dropdown-menu" style="display: none"></div>
+
+      <!-- Toast notifications (bottom-right stack) -->
+      <div id="toast-container"></div>
     </div>
 
-    <script src="/static/app.js?v=3"></script>
+    <script src="/static/app.js?v=6"></script>
   </body>
 </html>

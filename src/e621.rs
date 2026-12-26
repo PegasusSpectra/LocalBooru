@@ -284,13 +284,19 @@ fn parse_post_list(value: serde_json::Value) -> Result<Vec<E621Post>> {
 #[derive(Debug, Clone, Serialize)]
 pub struct ImportJob {
     pub id: String,
-    /// running | done | failed
+    /// running | paused | done | failed | cancelled
     pub status: String,
     pub total: i64,
     pub done: i64,
     pub skipped: i64,
     pub failed: i64,
     pub errors: Vec<String>,
+    /// User asked the job to pause between batches
+    #[serde(default)]
+    pub paused: bool,
+    /// User asked the job to stop after the current batch
+    #[serde(default)]
+    pub cancelled: bool,
 }
 
 pub type JobRegistry = Arc<Mutex<HashMap<String, ImportJob>>>;
@@ -341,9 +347,11 @@ fn retry_after_secs(resp: &reqwest::Response) -> u64 {
         .min(30)
 }
 
-async fn get_json(client: &reqwest::Client, url: &str) -> Result<serde_json::Value> {
+/// GET a URL and parse the JSON body, retrying 429s per Retry-After.
+/// Shared with the multi-board importer (src/boards.rs).
+pub async fn get_json(client: &reqwest::Client, url: &str) -> Result<serde_json::Value> {
     for _ in 0..MAX_RETRIES {
-        let resp = client.get(url).send().await.context("e621 request failed")?;
+        let resp = client.get(url).send().await.context("request failed")?;
         if resp.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
             let wait = retry_after_secs(&resp);
             tracing::warn!("e621 rate limited, sleeping {}s", wait);
@@ -354,15 +362,15 @@ async fn get_json(client: &reqwest::Client, url: &str) -> Result<serde_json::Val
             let status = resp.status();
             let body = resp.text().await.unwrap_or_default();
             bail!(
-                "e621 API error {} for {}: {}",
+                "API error {} for {}: {}",
                 status,
                 url.split('?').next().unwrap_or(url),
                 body.chars().take(200).collect::<String>()
             );
         }
-        return Ok(resp.json().await.context("failed to parse e621 JSON")?);
+        return Ok(resp.json().await.context("failed to parse JSON")?);
     }
-    bail!("e621 API still rate limited after {} retries", MAX_RETRIES)
+    bail!("API still rate limited after {} retries", MAX_RETRIES)
 }
 
 /// Fetch posts matching a tag query (public endpoint), one page at a time.

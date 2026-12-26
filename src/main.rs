@@ -1,3 +1,4 @@
+mod boards;
 mod db;
 mod e621;
 mod models;
@@ -78,6 +79,18 @@ async fn main() -> std::io::Result<()> {
             .route("/api/posts/{id}", web::get().to(routes::posts::get_post))
             .route("/api/posts/{id}", web::delete().to(routes::posts::delete_post))
             .route("/api/posts/{id}", web::patch().to(routes::posts::update_post))
+            .route(
+                "/api/posts/{id}/favorite",
+                web::post().to(routes::posts::set_favorite),
+            )
+            .route(
+                "/api/posts/{id}/tags",
+                web::post().to(routes::posts::edit_post_tags),
+            )
+            .route(
+                "/api/posts/{id}/duplicates",
+                web::get().to(routes::posts::get_duplicates),
+            )
             .route("/api/images/{filename}", web::get().to(routes::posts::serve_image))
             .route("/api/thumbs/{filename}", web::get().to(routes::posts::serve_thumbnail))
             .route("/api/tags", web::get().to(routes::tags::list_tags))
@@ -85,6 +98,26 @@ async fn main() -> std::io::Result<()> {
             .route("/api/tags/name/{name}", web::get().to(routes::tags::get_tag))
             .route("/api/tags/{id}", web::get().to(routes::tags::get_tag_by_id))
             .route("/api/tags/{id}/posts", web::get().to(routes::tags::get_tag_posts))
+            // Multi-board import (danbooru / safebooru / gelbooru / konachan)
+            .route("/api/boards", web::get().to(routes::import::list_boards))
+            .route("/api/import", web::post().to(routes::import::import_posts))
+            .route(
+                "/api/boards/config",
+                web::get().to(routes::import::get_board_config),
+            )
+            .route(
+                "/api/boards/config",
+                web::put().to(routes::import::put_board_config),
+            )
+            .route(
+                "/api/boards/config",
+                web::delete().to(routes::import::delete_board_config),
+            )
+            // Site-neutral job aliases (same registry as the e621 ones below)
+            .route("/api/jobs/{id}", web::get().to(routes::e621::get_job))
+            .route("/api/jobs/{id}/pause", web::post().to(routes::e621::pause_job))
+            .route("/api/jobs/{id}/resume", web::post().to(routes::e621::resume_job))
+            .route("/api/jobs/{id}/cancel", web::post().to(routes::e621::cancel_job))
             // e621 import + account
             .route("/api/e621/import", web::post().to(routes::e621::import))
             .route(
@@ -96,6 +129,18 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(routes::e621::enrich_pool),
             )
             .route("/api/e621/jobs/{id}", web::get().to(routes::e621::get_job))
+            .route(
+                "/api/e621/jobs/{id}/pause",
+                web::post().to(routes::e621::pause_job),
+            )
+            .route(
+                "/api/e621/jobs/{id}/resume",
+                web::post().to(routes::e621::resume_job),
+            )
+            .route(
+                "/api/e621/jobs/{id}/cancel",
+                web::post().to(routes::e621::cancel_job),
+            )
             .route("/api/e621/config", web::get().to(routes::e621::get_config))
             .route("/api/e621/config", web::put().to(routes::e621::put_config))
             .route(
@@ -114,10 +159,16 @@ async fn main() -> std::io::Result<()> {
                 web::get().to(routes::pools::get_pool_posts),
             )
             .route("/api/pools/{id}", web::delete().to(routes::pools::delete_pool))
-            // Root redirects to static
-            .route("/", web::get().to(|| async {
+            // Root redirects to static — the query string is carried over so
+            // deep links like /?site=gelbooru&q=dog keep their filters
+            .route("/", web::get().to(|req: actix_web::HttpRequest| async move {
+                let qs = req
+                    .uri()
+                    .query()
+                    .map(|q| format!("?{}", q))
+                    .unwrap_or_default();
                 actix_web::HttpResponse::Found()
-                    .append_header(("Location", "/static/index.html"))
+                    .append_header(("Location", format!("/static/index.html{}", qs)))
                     .finish()
             }))
             // SPA deep links: serve index.html for client-side routes

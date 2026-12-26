@@ -119,6 +119,8 @@ pub async fn import(
                 skipped: 0,
                 failed: 0,
                 errors: vec![],
+                paused: false,
+                cancelled: false,
             },
         );
     }
@@ -344,6 +346,75 @@ pub async fn get_job(
     }
 }
 
+// ---- Job control (pause / resume / cancel) ----
+
+/// POST /api/e621/jobs/{id}/pause — pause between batches.
+pub async fn pause_job(
+    registry: web::Data<JobRegistry>,
+    path: web::Path<String>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    set_job(&registry, &id, |j| {
+        if j.status == "running" {
+            j.paused = true;
+            j.status = "paused".to_string();
+        }
+    });
+    HttpResponse::Ok().json(serde_json::json!({ "ok": true }))
+}
+
+/// POST /api/e621/jobs/{id}/resume — continue after a pause.
+pub async fn resume_job(
+    registry: web::Data<JobRegistry>,
+    path: web::Path<String>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    set_job(&registry, &id, |j| {
+        if j.status == "paused" {
+            j.paused = false;
+            j.status = "running".to_string();
+        }
+    });
+    HttpResponse::Ok().json(serde_json::json!({ "ok": true }))
+}
+
+/// POST /api/e621/jobs/{id}/cancel — stop after the current batch.
+pub async fn cancel_job(
+    registry: web::Data<JobRegistry>,
+    path: web::Path<String>,
+) -> HttpResponse {
+    let id = path.into_inner();
+    set_job(&registry, &id, |j| {
+        if j.status == "running" || j.status == "paused" {
+            j.cancelled = true;
+            j.paused = false;
+        }
+    });
+    HttpResponse::Ok().json(serde_json::json!({ "ok": true }))
+}
+
+/// Blocks while the job is paused; returns false once it was cancelled (or
+/// vanished from the registry). Called between batches so in-flight downloads
+/// finish cleanly. Shared with the multi-board importer (src/routes/import.rs).
+pub async fn wait_for_control(registry: &JobRegistry, job_id: &str) -> bool {
+    loop {
+        let (paused, cancelled) = {
+            let reg = registry.lock().unwrap();
+            match reg.get(job_id) {
+                Some(j) => (j.paused, j.cancelled),
+                None => return false,
+            }
+        };
+        if cancelled {
+            return false;
+        }
+        if !paused {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(400)).await;
+    }
+}
+
 // ---- Background job ----
 
 async fn run_import(
@@ -366,6 +437,11 @@ async fn run_import(
     let mut posts: Vec<E621Post> = Vec::new();
     let mut page = 1i64;
     while (posts.len() as i64) < limit && page <= MAX_PAGES {
+        if !wait_for_control(&registry, &job_id).await {
+            set_job(&registry, &job_id, |j| j.status = "cancelled".to_string());
+            info!("e621 job {} cancelled during fetch", job_id);
+            return Ok(());
+        }
         let batch = match mode.as_str() {
             "tags" => fetch_posts(&client, tags.as_deref().unwrap_or(""), E621_PAGE_SIZE, page).await?,
             "pools" => break, // handled separately below
@@ -410,6 +486,11 @@ async fn run_import(
     // Process posts in parallel batches for efficiency
     let batch_size = parallel;
     for batch in posts.chunks(batch_size) {
+        if !wait_for_control(&registry, &job_id).await {
+            set_job(&registry, &job_id, |j| j.status = "cancelled".to_string());
+            info!("e621 job {} cancelled", job_id);
+            return Ok(());
+        }
         let mut handles = vec![];
 
         for post in batch {
@@ -524,11 +605,21 @@ async fn run_pool_import(
 
     // Process pools sequentially, but posts within each pool in parallel batches
     for (pool, posts) in pool_posts {
+        if !wait_for_control(&registry, &job_id).await {
+            set_job(&registry, &job_id, |j| j.status = "cancelled".to_string());
+            info!("e621 job {} cancelled during pool import", job_id);
+            return Ok(());
+        }
         db.upsert_pool(pool.id, pool.name.as_deref(), pool.description.as_deref())?;
         db.clear_pool_posts(pool.id)?;
 
         // Process posts in batches of 5 for parallel downloads
         for batch in posts.chunks(5) {
+            if !wait_for_control(&registry, &job_id).await {
+                set_job(&registry, &job_id, |j| j.status = "cancelled".to_string());
+                info!("e621 job {} cancelled", job_id);
+                return Ok(());
+            }
             let mut handles = vec![];
 
             for (offset, post) in batch.iter().enumerate() {
@@ -722,6 +813,7 @@ async fn import_one(
         height,
         Some(bytes.len() as i64),
         Some(&mime),
+        Some("e621"),
         Some(post.id),
     )?;
 

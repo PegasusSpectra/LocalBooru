@@ -51,5 +51,14 @@ echo ""
 echo "Press Ctrl+C to stop the server"
 echo ""
 
+# Start the e621 auto-tagger daemon in the background.
+# The script guards itself with a pidfile, so double-starts exit immediately.
+PY=""
+if command -v python3 >/dev/null 2>&1; then PY=python3; elif command -v python >/dev/null 2>&1; then PY=python; fi
+if [ -n "$PY" ]; then
+  nohup "$PY" -I scripts/e621_tagger.py data/booru.db --watch --interval 30 >> tagger.log 2>&1 &
+  echo "e621 auto-tagger daemon started (output: tagger.log)"
+fi
+
 # Start the server
 cargo run --release

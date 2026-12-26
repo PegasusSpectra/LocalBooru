@@ -124,6 +124,22 @@ progress bar.
 Search query syntax: space-separated tags, `+tag` to include, `-tag` to exclude.
 Example: `sunset -beach +landscape`
 
+### Sync button
+
+The **⟳ Sync** button in the header (and *Menu → Sync e621* on mobile) runs a
+real sync against e621: it starts a favorites import job, and because the
+backend skips posts it already has by e621 id before any download, only newly
+favorited posts are fetched. Progress shows in the bottom-right widget; when
+finished the button reports `+N new` or `Up to date`. Requires a connected
+e621 account (the button opens the connect dialog otherwise).
+
+### Other quality-of-life bits
+
+- Post view: on-screen **← Prev / Next →** buttons (same as ↑/↓ keys),
+  **⧉ Copy tags** and **⬇ Download** (original file) actions
+- Right-click a tag chip to search with that tag **excluded** (`-tag`)
+- Drag & drop image files **anywhere** on the page to upload
+
 ### Pools (webcomic reader)
 
 Every pool your favorites belong to can be imported whole — not just the
@@ -141,6 +157,78 @@ gallery.
 API: `GET /api/pools` (list), `GET /api/pools/:id` (metadata + posts in
 order), `GET /api/pools/:id/posts`, `DELETE /api/pools/:id`, and
 `GET /api/e621/favorite-pools` (pools behind your favorites).
+
+## Artist tags (infobox "Artist" section)
+
+The post detail view splits tags into an **Artist** section and the general tag
+list. The primary signal is e621's *official* tag category (`tags.category =
+'artist'`), not the name — most e621 artists are plain usernames without any
+`_(artist)` suffix, so a name heuristic misses them.
+
+Categories are populated from `scripts/fetch_artist_tags.py`, which downloads
+the official artist list from e621's tag API (resumable, checkpointed, ~1
+req/s) and marks matching local tags (`category='artist', type=1`). Run it
+after importing new posts to classify any new artist tags:
+
+```sh
+python -I scripts/fetch_artist_tags.py data/booru.db            # bulk + apply
+python -I scripts/fetch_artist_tags.py data/booru.db --no-bulk  # apply only (cached)
+python -I scripts/fetch_artist_tags.py data/booru.db --verify --verify-limit 500
+                                                                # long-tail artists
+```
+
+Until it has run, the frontend falls back to name heuristics (`artist` in the
+name or a `_(artist)` suffix), which only catches a small fraction of artists.
+
+## e621 auto-tagger (local uploads)
+
+Posts uploaded through the UI have no e621 link, so they only carry placeholder
+filename-heuristic tags. `scripts/e621_tagger.py` fixes that **before** tagging
+by running a background check against e621's official reverse-image-search
+endpoint (`POST /iqdb_queries.json`, multipart upload + account key from
+`data/e621_config.json`):
+
+- **Exact match** (result md5 == local file md5): adopt e621's tags at
+  confidence 1.0, link `posts.e621_id`, fill an empty `source`, carry over the rating
+- **Similar match** (top score >= `--min-score`, default 85; byte-identical
+  content measures ~87–98 from a thumbnail): adopt the closest post's tags at
+  confidence 0.9 and its rating, attribute it via `source` — no link, since the
+  bytes differ
+- **No match**: post untouched; outcome logged so it isn't queried again
+  (`none` = e621 returned zero similar posts, `weak` = best match below the threshold,
+  with its score recorded for inspection)
+
+Adopted tags replace the placeholder tags. Any adopted tag that is an official
+e621 artist (per the cached `data/e621_artist_tags.json` list from
+`fetch_artist_tags.py`) is classified `category='artist'` on adoption, so it
+shows up in the infobox Artist section; e621's meta/placeholder tags
+(`unknown_artist`, `sound_warning`, …) are excluded via the same blocklist as
+`fetch_artist_tags.py`. Other existing tag categories are preserved. Processed hashes live in a sidecar table
+`e621_tagger_log` (`--force` reprocesses).
+
+```sh
+python -I scripts/e621_tagger.py data/booru.db              # one pass over unlinked posts
+python -I scripts/e621_tagger.py data/booru.db --dry-run    # preview only
+python -I scripts/e621_tagger.py data/booru.db --watch      # background daemon (30s passes)
+python -I scripts/e621_tagger.py data/booru.db --post 42    # force one post
+python -I scripts/e621_tagger.py data/booru.db --status     # per-post check results (read-only)
+```
+
+`--status` prints a table of every unlinked post with its reverse-image-check outcome
+(`pending` / `none` / `weak` / `similar` / `tagged`), best score, matched e621 id and
+timestamp — useful to confirm the background check actually ran for an upload.
+
+`start.bat` / `start.sh` launch the `--watch` daemon automatically alongside the server, so new
+uploads get their background check within one poll interval — no manual step. A pidfile guard in
+`data/e621_tagger.pid` makes duplicate instances exit immediately; stale locks (process gone) are
+taken over on next start.
+
+Posts whose content has **no counterpart on e621** (e.g. AI-generated art) log outcome `none`
+and keep their upload-time heuristic tags — there is nothing for the tagger to borrow.
+
+e621 rate-limits this endpoint hard (~2 req/s, 429s even at 1 req/s after a
+while): the script sleeps `--throttle` seconds (default 2.0) between queries and
+backs off exponentially on 429/503.
 
 ## Auto-tagging
 

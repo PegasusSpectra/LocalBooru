@@ -1,22 +1,22 @@
 /* ============================================================
-   Booru — playful midnight ember design
-   Tokens: Midnight Ember palette
+   Booru — e621-inspired navy design
+   Tokens: deep-navy base, gold star accent, solid rating chips
    ============================================================ */
 :root {
-  --bg: #0a0b0f;
-  --panel: #14161e;
-  --panel-2: #1a1d28;
-  --edge: #2a2e3a;
-  --edge-soft: #22262f;
-  --text: #e8eaf0;
-  --muted: #9ca3af;
-  --faint: #6b7280;
-  --accent: #ff8c42;
-  --accent-glow: #ffa366;
-  --accent-dim: #d97332;
-  --accent-soft: rgba(255, 140, 66, 0.15);
-  --danger: #ef4444;
-  --success: #4ade80;
+  --bg: #0d1b2a;
+  --panel: #13253a;
+  --panel-2: #182f47;
+  --edge: #26415e;
+  --edge-soft: #1e3550;
+  --text: #e8eef6;
+  --muted: #a7b6c8;
+  --faint: #7d8fa3;
+  --accent: #f2c14e;
+  --accent-glow: #ffd97a;
+  --accent-dim: #cf9c2e;
+  --accent-soft: rgba(242, 193, 78, 0.16);
+  --danger: #d64545;
+  --success: #4d9e3f;
   --playful-pink: #f472b6;
   --playful-purple: #a78bfa;
   --radius: 12px;
@@ -40,12 +40,12 @@ body.light-mode {
   --text: #111827;
   --muted: #6b7280;
   --faint: #9ca3af;
-  --accent: #ff8c42;
-  --accent-glow: #ffa366;
-  --accent-dim: #d97332;
-  --accent-soft: rgba(255, 140, 66, 0.12);
-  --danger: #ef4444;
-  --success: #10b981;
+  --accent: #b07d1a;
+  --accent-glow: #cf9c2e;
+  --accent-dim: #8f6410;
+  --accent-soft: rgba(176, 125, 26, 0.12);
+  --danger: #c94040;
+  --success: #3d8a34;
   --playful-pink: #ec4899;
   --playful-purple: #8b5cf6;
   --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -88,205 +88,6 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* ============================================================
-   Mobile optimizations
-   ============================================================ */
-@media (max-width: 768px) {
-  body {
-    font-size: 14px;
-    padding-bottom: 70px; /* Space for bottom nav */
-  }
-
-  #header {
-    padding: 8px 12px;
-    gap: 8px;
-  }
-
-  #logo {
-    font-size: 1.1rem;
-  }
-
-  .header-center {
-    flex: 1;
-    min-width: 0;
-  }
-
-  #search-form {
-    width: 100%;
-  }
-
-  #search-input {
-    font-size: 14px;
-    padding: 10px 12px;
-  }
-
-  .header-right {
-    display: none; /* Hide desktop buttons on mobile */
-  }
-
-  #main {
-    padding: 12px;
-  }
-
-  /* Gallery: 2 columns on mobile */
-  #gallery-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-
-  .gallery-item {
-    border-radius: 8px;
-  }
-
-  /* Post detail: stack vertically */
-  #post-content {
-    flex-direction: column;
-  }
-
-  .post-image-container {
-    width: 100%;
-    margin-bottom: 12px;
-  }
-
-  .post-sidebar {
-    width: 100%;
-  }
-
-  .post-meta,
-  .post-tags,
-  .post-related {
-    padding: 12px;
-  }
-
-  /* Bottom navigation bar */
-  #mobile-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    background: color-mix(in srgb, var(--panel) 95%, transparent);
-    backdrop-filter: blur(12px);
-    border-top: 1px solid var(--edge-soft);
-    border-radius: 16px 16px 0 0;
-    z-index: 200;
-    padding: 10px 0 8px;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
-  }
-
-  .mobile-nav-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 4px;
-    background: none;
-    border: none;
-    color: var(--muted);
-    font-size: 0.7rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    min-height: 48px;
-    border-radius: 12px;
-    margin: 0 4px;
-  }
-
-  .mobile-nav-item:active {
-    transform: scale(0.95);
-  }
-
-  .mobile-nav-item.active {
-    color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .mobile-nav-icon {
-    font-size: 1.5rem;
-    transition: transform 0.2s ease;
-  }
-
-  .mobile-nav-item.active .mobile-nav-icon {
-    transform: scale(1.1);
-  }
-
-  /* Floating action button for mobile */
-  .fab {
-    position: fixed;
-    bottom: 80px;
-    right: 20px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-dim));
-    color: white;
-    border: none;
-    box-shadow: 0 4px 16px rgba(255, 140, 66, 0.4);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    z-index: 150;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .fab:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 24px rgba(255, 140, 66, 0.5);
-  }
-
-  .fab:active {
-    transform: scale(0.95);
-  }
-
-  /* Larger touch targets for interactive elements */
-  button,
-  .rating-btn,
-  .tag-item,
-  .action-btn {
-    min-height: 44px;
-    padding: 10px 16px;
-  }
-
-  .rating-btn {
-    font-size: 0.85rem;
-    padding: 8px 12px;
-  }
-
-  /* Modals: full screen on mobile */
-  .modal-content {
-    max-width: 100%;
-    max-height: 100vh;
-    border-radius: 0;
-    margin: 0;
-  }
-
-  /* Zoom controls: larger on mobile */
-  .zoom-btn {
-    width: 44px;
-    height: 44px;
-    font-size: 1.2rem;
-  }
-
-  /* Related posts: 3 columns instead of 4 */
-  .related-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* Extra small phones */
-@media (max-width: 380px) {
-  #gallery-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .related-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -1391,7 +1192,8 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 200;
+  /* above the mobile bottom nav (200) and its sheet (250) */
+  z-index: 300;
   padding: 20px;
 }
 
@@ -1814,9 +1616,16 @@ kbd {
   border-color: var(--accent);
 }
 
+.pool-card-info {
+  min-width: 0; /* let the name wrap instead of widening the card */
+}
+
 .pool-card-name {
   font-weight: 600;
   margin-bottom: 2px;
+  /* pool names are long unbroken tokens (underscores don't break) — without
+     this they overflow the viewport and inflate the mobile layout viewport */
+  overflow-wrap: anywhere;
 }
 
 .pool-import-list {
@@ -1846,6 +1655,7 @@ kbd {
 }
 
 .pool-import-name {
+  overflow-wrap: anywhere;
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2005,4 +1815,1546 @@ kbd {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ============================================================
+   Mobile optimizations
+   (kept at the END of the file on purpose: these overrides must
+   come after the base rules above, otherwise equal-specificity
+   selectors later in the file silently cancel them out)
+   ============================================================ */
+/* ============================================================
+   Mobile optimizations
+   ============================================================ */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+    padding-bottom: 70px; /* Space for bottom nav */
+  }
+
+  #header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  #logo {
+    font-size: 1.1rem;
+  }
+
+  .header-center {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #search-form {
+    width: 100%;
+  }
+
+  #search-input {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+
+  .header-right {
+    display: none; /* Hide desktop buttons on mobile */
+  }
+
+  #main {
+    padding: 12px;
+  }
+
+  /* Gallery: 2 columns on mobile */
+  #gallery-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .gallery-item {
+    border-radius: 8px;
+  }
+
+  /* Post detail: stack vertically */
+  #post-content {
+    flex-direction: column;
+  }
+
+  .post-image-container {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .post-sidebar {
+    width: 100%;
+  }
+
+  .post-meta,
+  .post-tags,
+  .post-related {
+    padding: 12px;
+  }
+
+  /* Bottom navigation bar */
+  #mobile-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    background: color-mix(in srgb, var(--panel) 95%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--edge-soft);
+    border-radius: 16px 16px 0 0;
+    z-index: 200;
+    padding: 10px 0 8px;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  .mobile-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 48px;
+    border-radius: 12px;
+    margin: 0 4px;
+  }
+
+  .mobile-nav-item:active {
+    transform: scale(0.95);
+  }
+
+  .mobile-nav-item.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .mobile-nav-icon {
+    font-size: 1.5rem;
+    transition: transform 0.2s ease;
+  }
+
+  .mobile-nav-item.active .mobile-nav-icon {
+    transform: scale(1.1);
+  }
+
+  /* Floating action button for mobile */
+  .fab {
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+    color: white;
+    border: none;
+    box-shadow: 0 4px 16px rgba(255, 140, 66, 0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    z-index: 150;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .fab:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 24px rgba(255, 140, 66, 0.5);
+  }
+
+  .fab:active {
+    transform: scale(0.95);
+  }
+
+  /* Larger touch targets for interactive elements */
+  button,
+  .rating-btn,
+  .tag-item,
+  .action-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+  }
+
+  .rating-btn {
+    font-size: 0.85rem;
+    padding: 8px 12px;
+  }
+
+  /* Modals: full screen on mobile */
+  .modal-content {
+    max-width: 100%;
+    max-height: 100vh;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  /* Zoom controls: larger on mobile */
+  .zoom-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+  }
+
+  /* Related posts: 3 columns instead of 4 */
+  .related-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Extra small phones */
+@media (max-width: 380px) {
+  #gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .related-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+/* ============================================================
+   Touch / zoom fixes (must also stay after base styles)
+   ============================================================ */
+.zoomable-wrap {
+  touch-action: pan-y; /* page still scrolls over the image; pinch is ours */
+}
+
+.zoomable-wrap.pan-mode {
+  touch-action: none; /* zoomed in: one-finger drag pans the image */
+}
+
+.zoom-controls .zoom-pct {
+  align-self: center;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  min-width: 42px;
+  text-align: center;
+}
+
+.fullscreen-viewer {
+  touch-action: none; /* pinch/pan inside the viewer */
+}
+
+.fs-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(20, 22, 30, 0.8);
+  border: 1px solid var(--edge);
+  color: var(--text);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fs-close:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Mobile bottom-sheet menu (replaces the old prompt() menu) */
+.mobile-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: flex;
+  align-items: flex-end;
+}
+
+.mobile-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 8, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.mobile-sheet-panel {
+  position: relative;
+  width: 100%;
+  background: var(--panel);
+  border-top: 1px solid var(--edge);
+  border-radius: 16px 16px 0 0;
+  padding: 14px 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.mobile-sheet-panel h3 {
+  color: var(--accent);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0 6px 2px;
+}
+
+.mobile-sheet-panel button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--edge-soft);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.mobile-sheet-panel button:active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+@media (max-width: 768px) {
+  /* keep the import widget clear of the floating upload button */
+  #import-status-widget {
+    left: 12px;
+    right: 88px;
+    bottom: 76px;
+    min-width: 0;
+  }
+
+  /* no hover on touch devices — keep zoom controls visible */
+  .zoom-controls {
+    opacity: 1;
+  }
+
+  /* rating filter: single scrollable row instead of wrapping mess.
+     flex-wrap must be reset: in a wrapping COLUMN flex container each item
+     gets its own line and "stretch" sizes it to max-content, which overflows
+     the viewport (and inflates the mobile layout viewport). */
+  #gallery-controls {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+
+  .rating-options {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .rating-options::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rating-btn {
+    flex-shrink: 0;
+  }
+}
+
+
+/* ============================================================
+   Polish pass — depth, rhythm and micro-interactions
+   (appended last so it layers over everything above)
+   ============================================================ */
+
+/* Ambient ember glow behind the content for depth */
+body {
+  background:
+    radial-gradient(1100px 520px at 88% -10%, rgba(255, 140, 66, 0.08), transparent 62%),
+    radial-gradient(900px 480px at -12% 108%, rgba(167, 139, 250, 0.06), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+body.light-mode {
+  background:
+    radial-gradient(1100px 520px at 88% -10%, rgba(255, 140, 66, 0.07), transparent 62%),
+    radial-gradient(900px 480px at -12% 108%, rgba(139, 92, 246, 0.05), transparent 60%),
+    var(--bg);
+}
+
+/* Gradient logo wordmark */
+#logo .logo-booru {
+  background: linear-gradient(92deg, var(--accent), var(--playful-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Accent hairline under the sticky header */
+#header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-soft) 30%, rgba(244, 114, 182, 0.25) 70%, transparent);
+  pointer-events: none;
+}
+
+/* Pill search + focus glow. min-width:0 lets the input shrink inside the
+   flex header instead of pushing the row past the viewport. */
+#search-input {
+  border-radius: 999px;
+  padding-left: 18px;
+  min-width: 0;
+}
+
+/* the submit button must not shrink below its label (mobile flex form) */
+#search-form button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#search-form button {
+  border-radius: 999px;
+}
+
+#search-input:focus {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Header buttons lift on hover */
+.header-right button {
+  transition: color 0.15s, border-color 0.15s, transform 0.15s, background-color 0.15s;
+}
+
+.header-right button:hover {
+  transform: translateY(-1px);
+}
+
+.header-right button:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Gallery tiles: soft border, ring on hover, gentle fade-in */
+.gallery-item {
+  border-radius: 14px;
+  border: 1px solid var(--edge-soft);
+  animation: tileFade 0.4s ease both;
+}
+
+@keyframes tileFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.gallery-item:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--accent-soft);
+}
+
+/* Badges read as pills with a frosted backdrop */
+.item-rating,
+.rating-badge {
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+}
+
+/* Tag chips everywhere: pills with hover accent */
+.tag-item,
+.tag-pill {
+  border-radius: 999px;
+}
+
+.tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--edge-soft);
+  padding: 3px 11px;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.tag-item:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.tag-pill {
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.tag-pill:hover {
+  transform: translateY(-1px);
+}
+
+/* Load more as a pill */
+#load-more-btn {
+  border-radius: 999px;
+  padding: 11px 34px;
+}
+
+#load-more-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Section headings get a small accent dash */
+.post-meta h3::before,
+.post-tags h3::before,
+.post-related h3::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--playful-pink));
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* Cards lift slightly on hover */
+.pool-card {
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.pool-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+/* Modals: rounder, deeper shadow, gradient underline on the title */
+.modal-content {
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-content h2::after {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--playful-pink));
+  margin-top: 6px;
+}
+
+/* Reader toolbar gets a frosted bar (not sticky — the main header is
+   already sticky and would cover it) */
+.reader-toolbar {
+  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+/* Autocomplete dropdown matches the new radii */
+#acDropdown,
+#autocomplete-dropdown {
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+#autocomplete-dropdown .ac-item:hover,
+#autocomplete-dropdown .ac-item.active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* FAB gets a soft inner highlight */
+.fab {
+  box-shadow: 0 6px 20px rgba(255, 140, 66, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Slim, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-radius: 8px;
+  border: 2px solid var(--bg);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+/* Visible focus ring for keyboard users */
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+
+/* ============================================================
+   Playful pass — bounce, stickers, candy colors
+   (appended last; uses independent translate/rotate properties so
+   nothing fights inline transforms from the masonry layout)
+   ============================================================ */
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* overshoot easing */
+}
+
+/* Faint confetti-dot texture over the ember glow */
+body {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    radial-gradient(1100px 520px at 88% -10%, rgba(255, 140, 66, 0.08), transparent 62%),
+    radial-gradient(900px 480px at -12% 108%, rgba(167, 139, 250, 0.06), transparent 60%),
+    var(--bg);
+}
+
+body.light-mode {
+  background:
+    radial-gradient(rgba(17, 24, 39, 0.05) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    radial-gradient(1100px 520px at 88% -10%, rgba(255, 140, 66, 0.07), transparent 62%),
+    radial-gradient(900px 480px at -12% 108%, rgba(139, 92, 246, 0.05), transparent 60%),
+    var(--bg);
+}
+
+/* Chunky, friendly headings */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-weight: 800;
+}
+
+/* Logo wiggles on hover, with a twinkling sparkle */
+#logo {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
+#logo:hover {
+  animation: wiggle 0.5s var(--spring);
+}
+
+#logo::after {
+  content: "✦";
+  position: absolute;
+  top: -6px;
+  right: -14px;
+  font-size: 0.7rem;
+  color: var(--playful-pink);
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+  0% { rotate: 0deg; }
+  25% { rotate: -4deg; }
+  60% { rotate: 3deg; }
+  100% { rotate: 0deg; }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; scale: 0.8; }
+  50% { opacity: 1; scale: 1.15; }
+}
+
+@keyframes pop {
+  0% { scale: 0.85; }
+  60% { scale: 1.07; }
+  100% { scale: 1; }
+}
+
+/* Springy timing on the things you touch */
+.gallery-item img,
+.tag-item,
+.tag-pill,
+.rating-btn,
+.pool-card,
+.header-right button,
+.related-item {
+  transition-timing-function: var(--spring);
+}
+
+/* Tiles tilt-playfully on hover (the inner img, never the positioned tile) */
+.gallery-item:hover img {
+  transform: scale(1.07) rotate(-1.2deg);
+}
+
+.related-item:hover {
+  transform: scale(1.06) rotate(1.5deg);
+}
+
+/* Sticker tilt on tag chips; hover straightens + lifts them */
+.post-tags .tag-list .tag-item:nth-child(odd),
+#tag-filter-bar .tag-pill:nth-child(odd) {
+  rotate: -0.7deg;
+}
+
+.post-tags .tag-list .tag-item:nth-child(even),
+#tag-filter-bar .tag-pill:nth-child(even) {
+  rotate: 0.7deg;
+}
+
+.tag-item:hover,
+.tag-pill:hover {
+  rotate: 0deg;
+  translate: 0 -2px;
+  scale: 1.05;
+}
+
+/* Candy gradient on primary actions */
+#search-form button,
+#e621-start {
+  background: linear-gradient(92deg, var(--accent), var(--playful-pink));
+  color: #1a1008;
+}
+
+#search-form button:hover,
+#e621-start:hover:not(:disabled) {
+  background: linear-gradient(92deg, var(--accent-glow), var(--playful-purple));
+  filter: brightness(1.05);
+}
+
+/* Active rating pill pops in with the gradient */
+.rating-btn.active {
+  background: linear-gradient(92deg, var(--accent), var(--playful-pink));
+  border-color: transparent;
+  color: #1a1008;
+  animation: pop 0.35s var(--spring);
+}
+
+/* Upload "Done" gets a happy pop */
+.upload-item .status.done {
+  animation: pop 0.4s var(--spring);
+}
+
+/* FAB gently bobs (translate property, so hover scale still works) */
+.fab {
+  animation: bob 2.8s ease-in-out infinite;
+}
+
+@keyframes bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+
+/* Mobile nav icons wiggle when their tab becomes active */
+.mobile-nav-item.active .mobile-nav-icon {
+  animation: wiggle 0.6s var(--spring);
+}
+
+/* Reader page numbers as tilted stickers */
+.reader-page-num {
+  rotate: -2deg;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  transition: rotate 0.2s var(--spring), scale 0.2s var(--spring);
+}
+
+.reader-page:hover .reader-page-num {
+  rotate: 0deg;
+  scale: 1.08;
+}
+
+/* Autocomplete items slide in on hover */
+#autocomplete-dropdown .ac-item {
+  transition: background-color 0.15s, translate 0.2s var(--spring);
+}
+
+#autocomplete-dropdown .ac-item:hover,
+#autocomplete-dropdown .ac-item.active {
+  translate: 3px 0;
+}
+
+/* Buttons squish when pressed */
+button:active {
+  scale: 0.96;
+}
+
+/* Full-window drag & drop upload overlay (below modals, above everything else) */
+#drag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(4px);
+  pointer-events: none; /* drops fall through to the window handler */
+}
+
+.drag-overlay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 34px 48px;
+  border: 2px dashed var(--accent);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.05rem;
+  animation: pop 0.3s var(--spring);
+}
+
+.drag-overlay-icon {
+  font-size: 2.4rem;
+}
+
+/* ============================================================
+   e621 pass (appended last — wins the cascade)
+   Navy chrome, permanent tile bottom bar with rating chip,
+   solid rating badges, calm playful effects.
+   ============================================================ */
+body {
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(64, 120, 190, 0.1), transparent 60%),
+    radial-gradient(700px 420px at -10% 108%, rgba(38, 82, 128, 0.08), transparent 60%),
+    var(--bg);
+}
+
+body.light-mode {
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(64, 120, 190, 0.08), transparent 60%),
+    var(--bg);
+}
+
+/* Calm the playful pass: no wiggle, sparkle, confetti dots or tilts */
+#logo::after {
+  display: none;
+}
+
+#logo:hover {
+  animation: none;
+}
+
+.gallery-item:hover img {
+  transform: scale(1.04);
+  rotate: 0deg;
+}
+
+.post-tags .tag-list .tag-item,
+#tag-filter-bar .tag-pill {
+  rotate: 0deg;
+}
+
+.tag-item,
+.tag-pill {
+  border-radius: 4px;
+}
+
+/* Tiles: tight corners like e621, subtle ring on hover */
+.gallery-item {
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.gallery-item:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--accent-soft);
+}
+
+/* Permanent bottom bar: stats left, rating chip right */
+.item-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  background: rgba(12, 26, 42, 0.85);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.item-bar-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.item-bar-stats svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--accent);
+}
+
+.item-type-chip {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #2a4a6e;
+  color: #dfe9f5;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Solid rating chip, e621 style */
+.item-rating-chip {
+  flex: none;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.item-rating-chip.rating-safe {
+  background: #4d9e3f;
+}
+
+.item-rating-chip.rating-mature {
+  background: #d9a520;
+}
+
+.item-rating-chip.rating-adult {
+  background: #c94040;
+}
+
+.item-rating-chip.rating-unknown {
+  background: #5a6b7d;
+}
+
+/* Sidebar rating badge: solid chip too */
+.rating-badge {
+  border-radius: 3px;
+}
+
+.rating-badge.rating-safe,
+.rating-badge.rating-mature,
+.rating-badge.rating-adult,
+.rating-badge.rating-unknown {
+  color: #fff;
+}
+
+.rating-badge.rating-safe {
+  background: #4d9e3f;
+}
+
+.rating-badge.rating-mature {
+  background: #d9a520;
+}
+
+.rating-badge.rating-adult {
+  background: #c94040;
+}
+
+.rating-badge.rating-unknown {
+  background: #5a6b7d;
+}
+
+/* Mobile: tighter gutters like the e621 app */
+@media (max-width: 768px) {
+  #gallery-grid {
+    gap: 6px;
+  }
+
+  .gallery-item {
+    border-radius: 5px;
+  }
+}
+
+/* ============================================================
+   OLED-friendly dark mode
+   Pure-black page background so AMOLED pixels switch off;
+   panels stay a hair lighter for depth. Light mode untouched.
+   ============================================================ */
+:root {
+  --bg: #000000;
+  --panel: #0a121e;
+  --panel-2: #0f1a29;
+  --edge: #1d3048;
+  --edge-soft: #15263a;
+  --text: #e6ecf4;
+  --muted: #9fb0c3;
+  --faint: #6e8095;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.8);
+}
+
+/* Flat black canvas: no dot texture, no radial glows (they light up
+   pixels everywhere). Light mode keeps its own textured background. */
+body {
+  background: var(--bg);
+}
+
+/* Sticky header: near-opaque black instead of translucent navy
+   (dark mode only — light mode keeps its themed header) */
+body:not(.light-mode) #header {
+  background: rgba(2, 5, 10, 0.94);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Tile bottom bar reads better over art on pure black */
+.item-bar {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+/* Modals & dropdowns sit on a deeper scrim */
+.modal {
+  background: rgba(0, 0, 0, 0.82);
+}
+
+/* Scrollbars recede into the black (dark mode only) */
+body:not(.light-mode) *::-webkit-scrollbar-thumb {
+  background: #1c2a3d;
+}
+
+body:not(.light-mode) *::-webkit-scrollbar-thumb:hover {
+  background: #2a3d56;
+}
+
+/* ============================================================
+   HDR / wide-gamut support
+   - On P3/Rec.2020 displays, accents use the wider gamut so golds and
+     pinks actually pop (sRGB values remain the fallback).
+   - On HDR displays (dynamic-range: high), glows and highlights get a
+     little extra headroom instead of being clipped to SDR levels.
+   Original uploads are stored byte-for-byte, so HDR/10-bit files keep
+   their metadata; browsers/OS tone-map them as usual.
+   ============================================================ */
+@supports (color: color(display-p3 1 0 0)) {
+  :root {
+    --accent: color(display-p3 0.93 0.75 0.28);
+    --accent-glow: color(display-p3 1 0.84 0.45);
+    --accent-dim: color(display-p3 0.78 0.6 0.16);
+    --danger: color(display-p3 0.82 0.26 0.26);
+    --success: color(display-p3 0.28 0.61 0.23);
+    --playful-pink: color(display-p3 0.94 0.44 0.7);
+    --playful-purple: color(display-p3 0.64 0.54 0.97);
+  }
+
+  body.light-mode {
+    --accent: color(display-p3 0.68 0.49 0.09);
+    --accent-glow: color(display-p3 0.78 0.6 0.16);
+    --accent-dim: color(display-p3 0.55 0.39 0.05);
+    --danger: color(display-p3 0.77 0.24 0.24);
+    --success: color(display-p3 0.23 0.53 0.19);
+    --playful-pink: color(display-p3 0.91 0.28 0.58);
+    --playful-purple: color(display-p3 0.53 0.35 0.94);
+  }
+}
+
+/* HDR display: let highlights breathe a bit more */
+@media (dynamic-range: high) {
+  :root {
+    --accent-glow: color(display-p3 1 0.88 0.52);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Brighter accent hairline under the header */
+  #header::after {
+    background: linear-gradient(90deg, transparent, color(display-p3 0.95 0.78 0.32 / 0.4) 30%, color(display-p3 0.95 0.45 0.72 / 0.35) 70%, transparent);
+  }
+
+  /* Tile hover ring gets a real glow on HDR panels */
+  .gallery-item:hover {
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 0 1px color(display-p3 0.95 0.78 0.32 / 0.35), 0 0 18px color(display-p3 0.95 0.78 0.32 / 0.18);
+  }
+
+  /* Active rating button glows slightly */
+  .rating-btn.active {
+    box-shadow: 0 0 12px color(display-p3 0.95 0.78 0.32 / 0.25);
+  }
+}
+
+/* ============================================================
+   QOL feature styles: toasts, skeletons, focus ring, fav badge,
+   bulk bar, command palette, tag editing, saved searches,
+   import controls, view transitions
+   ============================================================ */
+
+/* ---- Toasts ---- */
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+  max-width: 340px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-success { border-left: 3px solid var(--success); }
+.toast-error { border-left: 3px solid var(--danger); }
+.toast-info { border-left: 3px solid var(--accent); }
+
+/* ---- Skeleton shimmer tiles ---- */
+.skeleton-tile {
+  position: absolute;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--panel) 40%, var(--panel-2) 50%, var(--panel) 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite linear;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* ---- Keyboard focus ring on tiles ---- */
+.gallery-item.tile-focused {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Favorite star badge on tiles ---- */
+.item-fav-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 3;
+  color: var(--accent);
+  background: rgba(0, 0, 0, 0.65);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+/* ---- Gallery tool buttons (Select / Saved) ---- */
+.gallery-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.gallery-tools > button,
+.saved-search-wrap > button {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.gallery-tools > button:hover,
+.saved-search-wrap > button:hover {
+  border-color: var(--accent-dim);
+}
+
+.gallery-tools > button.active,
+.saved-search-wrap > button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-glow);
+}
+
+.fav-filter-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-glow);
+}
+
+.saved-search-wrap {
+  position: relative;
+}
+
+.saved-search-wrap .dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  min-width: 240px;
+  z-index: 300;
+}
+
+.saved-search-row {
+  display: flex;
+  align-items: center;
+}
+
+.saved-search-apply {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-search-del {
+  background: none;
+  border: none;
+  color: var(--faint);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.saved-search-del:hover {
+  color: var(--danger);
+}
+
+/* ---- Bulk selection ---- */
+.gallery-item.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.gallery-item.selected::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #000;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+}
+
+#bulk-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-lg);
+}
+
+#bulk-bar .bulk-count {
+  font-weight: 700;
+  color: var(--accent-glow);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+#bulk-bar button {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#bulk-bar button:hover {
+  border-color: var(--accent-dim);
+}
+
+#bulk-bar .bulk-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* ---- Command palette ---- */
+.cmd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3500;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+}
+
+.cmd-box {
+  width: min(560px, 92vw);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.cmd-box input {
+  width: 100%;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 1rem;
+  border-bottom: 1px solid var(--edge-soft);
+}
+
+.cmd-results {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.cmd-item.active {
+  background: var(--accent-soft);
+}
+
+.cmd-item .cmd-hint {
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
+.cmd-empty {
+  padding: 14px 12px;
+  color: var(--faint);
+  font-size: 0.9rem;
+}
+
+/* ---- Inline tag editing ---- */
+.tag-item .tag-remove {
+  display: none;
+  margin-left: 5px;
+  cursor: pointer;
+  color: var(--faint);
+  font-weight: 700;
+}
+
+.tag-item:hover .tag-remove {
+  display: inline;
+}
+
+.tag-item .tag-remove:hover {
+  color: var(--danger);
+}
+
+.tag-add-input {
+  margin-top: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--edge);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.tag-add-input:focus {
+  outline: none;
+  border-color: var(--accent-dim);
+  border-style: solid;
+}
+
+/* ---- Favorite toggle button on post page ---- */
+.fav-toggle-btn.active {
+  color: var(--accent-glow);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ---- Import widget pause/cancel controls ---- */
+#import-status-controls {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+#import-status-controls button {
+  flex: 1;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+#import-status-controls button:hover {
+  border-color: var(--accent-dim);
+}
+
+/* ---- View transitions: gentle cross-fade between views ---- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+  animation-timing-function: ease-out;
+}
+
+@media (max-width: 768px) {
+  .gallery-tools {
+    margin-left: 0;
+  }
+
+  #bulk-bar {
+    width: calc(100vw - 24px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #toast-container {
+    right: 12px;
+    bottom: 76px; /* above the mobile nav bar */
+  }
+}
+
+/* ============================================================
+   Multi-board import: source filter chips, tile source badges,
+   board credentials UI
+   ============================================================ */
+
+/* ---- Source filter bar ---- */
+#source-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px 8px;
+}
+
+.source-chip {
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.source-chip:hover {
+  border-color: var(--accent-dim);
+  color: var(--text);
+}
+
+.source-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-glow);
+}
+
+/* ---- Source badge on tiles ---- */
+.item-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.item-source-chip {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #0b0e14;
+  letter-spacing: 0.02em;
+}
+
+.src-e621 { background: #f2c14e; }
+.src-danbooru { background: #60a5fa; }
+.src-safebooru { background: #4ade80; }
+.src-gelbooru { background: #c4b5fd; }
+.src-konachan { background: #f9a8d4; }
+.src-local { background: #94a3b8; }
+
+/* ---- Board credentials section ---- */
+.board-creds-inputs {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.board-creds-inputs input {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--edge);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.board-creds-inputs input:focus {
+  outline: none;
+  border-color: var(--accent-dim);
+}
+
+.board-creds-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.board-creds-once {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
