@@ -347,3 +347,23 @@ models/                   optional ONNX model files
   there (`winget install Microsoft.VisualStudio.2022.BuildTools` with the C++
   workload) and prints the exact command if they're missing.
 - All Python scripts in `scripts/` are stdlib-only — no pip packages needed.
+
+## License
+
+LocalBooru is free software: you can redistribute it and/or modify it under the
+terms of the **GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version** — see [LICENSE](LICENSE).
+
+Copyright (c) 2026 PegasusSpectra
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GPL for details.
+
+Modified versions are welcome — we ask that you submit them as pull requests to
+this repository so the project stays in one place (see
+[CONTRIBUTING.md](CONTRIBUTING.md)). Note that this is a community request, not
+a legal requirement: the GPL obliges you to share the source of modifications
+with the people you distribute to (or who run a modified server), but you may
+do so from your own fork.
