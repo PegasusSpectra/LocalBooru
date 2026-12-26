@@ -4,6 +4,21 @@ A local, self-hosted booru-style image board with e621 + Danbooru/Safebooru/Gelb
 import, a pool webcomic reader, and parallel downloads.
 Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/images/gallery.png" alt="Gallery masonry grid" width="400"></td>
+    <td><img src="docs/images/post-detail.png" alt="Post detail view" width="400"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/import-menu.png" alt="Board picker menu" width="400"></td>
+    <td><img src="docs/images/import-dialog.png" alt="Danbooru import dialog" width="400"></td>
+  </tr>
+</table>
+
+*Screenshots captured from a local instance; all shown posts are SFW Danbooru imports.*
+
 [![Tests](https://img.shields.io/badge/tests-9%2F10%20passing-brightgreen)](turing_test.txt)
 
 ## Features
