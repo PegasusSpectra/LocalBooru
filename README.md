@@ -1,6 +1,7 @@
 # Local Booru
 
-A local, self-hosted booru-style image board with e621 integration, pool reader, and parallel imports.
+A local, self-hosted booru-style image board with e621 + Danbooru/Safebooru/Gelbooru/Konachan
+import, a pool webcomic reader, and parallel downloads.
 Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS.
 
 [![Tests](https://img.shields.io/badge/tests-9%2F10%20passing-brightgreen)](turing_test.txt)
@@ -10,8 +11,13 @@ Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS.
 - **Upload** images via drag & drop or file picker (multipart API)
 - **Auto-tagging** — background worker tags each upload (filename heuristics by default; ONNX model hook ready in `src/tagger.rs`)
 - **e621 importer** — download posts by tag query or your favorites, with e621's own tags imported directly (no re-tagging needed)
+- **Multi-board importer** — Danbooru, Safebooru, Gelbooru, and Konachan (NSFW included by default) through the same job system: tag search, progress, pause/resume/cancel
 - **Pool webcomic reader** — import whole e621 pools (the pools behind your favorites) and read them as a continuous vertical comic strip
-- **Duplicate detection** — SHA-256 content hash, re-uploads/re-imports skip existing posts
+- **Favorites** — star posts locally (★), filter the gallery to starred posts
+- **Inline tag editing** — add/remove tags on a post without re-tagging everything (counts stay correct)
+- **Duplicate detection** — SHA-256 content hash across *all* boards (re-uploads/re-imports skip existing posts), plus a per-post "similar files" finder for re-encodes (matching dimensions + filesize)
+- **Source filter** — filter the gallery by board (`e621`, `danbooru`, … or `local` uploads); every post carries its `source_site`
+- **Job control** — pause, resume, or cancel any running import; in-flight downloads finish cleanly
 - **Thumbnails** — auto-generated 256px JPEG for the gallery grid
 - **Tag search** — `tag1 tag2 -tag3` syntax (include/exclude), autocomplete
 - **Booru-style gallery** — masonry grid, infinite "load more", post detail view with tag confidence
@@ -20,13 +26,17 @@ Backend in **Rust** (Actix-web), frontend in vanilla HTML/CSS/JS.
 ## Quick start
 
 ```sh
+# Option 0: Install (builds the binary; installs Rust automatically if missing)
+./install.sh        # Linux/macOS — works on x64 and ARM64 (native build)
+install.bat         # Windows — x64 and ARM64 (ARM64 needs MSVC Build Tools)
+
 # Option 1: Use the start script (asks about LAN hosting)
 ./start.sh          # Unix/Git Bash
 start.bat           # Windows
 
 # Option 2: Build & run manually
-cargo run --release
-# → http://localhost:8080
+cargo build --release --bin booru
+./target/release/booru   # → http://localhost:8080
 
 # Or with npm scripts
 npm install
@@ -35,20 +45,32 @@ npm run build   # release build
 npm run fmt     # prettier on static/
 ```
 
+The installers will:
+- Install the Rust toolchain via rustup if you don't have it
+- Build the server binary natively (whatever CPU the machine has — x64 or ARM64)
+- Create the runtime folders (`uploads/`, `models/`, `data/`, `static/`)
+- On Windows, pick a working linker automatically: MSVC if installed, otherwise
+  WinLibs mingw64 + the GNU toolchain (installed via winget if needed)
+
 The start scripts will:
-- Check if the server is already running
+- Check if the server is already running (locale-independent port probe)
 - Ask if you want to host on LAN (accessible from other devices)
+- Start the e621 auto-tagger daemon (if Python 3 is available)
 - Start the server with the appropriate configuration
 
 ## API
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/posts` | List posts — `page`, `limit`, `query`, `rating`, `order` |
+| GET | `/api/posts` | List posts — `page`, `limit`, `query`, `rating`, `order`, `fav=1`, `site=` |
 | POST | `/api/posts` | Upload (multipart field `file`) |
 | GET | `/api/posts/:id` | Post + tags |
 | PATCH | `/api/posts/:id` | Update rating/source/tags |
 | DELETE | `/api/posts/:id` | Delete post + files |
+| POST | `/api/posts/:id/favorite` | Star/unstar — `{"favorite": bool}` |
+| POST | `/api/posts/:id/tags` | Add/remove tags — `{"add": [...], "remove": [...]}` |
+| GET | `/api/posts/:id/duplicates` | Similar re-encodes (same dimensions + filesize) |
+| GET | `/api/posts/:id/pools` | Pools this post belongs to |
 | GET | `/api/posts/random` | Random post |
 | GET | `/api/images/:hash` | Full image |
 | GET | `/api/thumbs/:hash` | Thumbnail |
@@ -56,8 +78,15 @@ The start scripts will:
 | GET | `/api/tags/autocomplete?q=` | Tag autocomplete |
 | GET | `/api/tags/name/:name` | Tag by name |
 | GET | `/api/tags/:id/posts` | Posts for a tag |
+| GET | `/api/pools` | Imported pools (+ counts) |
+| GET | `/api/pools/:id` | Pool metadata + posts in reading order |
+| DELETE | `/api/pools/:id` | Remove a pool (keeps its posts) |
 | POST | `/api/e621/import` | Start e621 import job (see below) |
-| GET | `/api/e621/jobs/:id` | Poll import job status |
+| GET | `/api/boards` | Importable boards (id, name, nsfw, auth) |
+| POST | `/api/import` | Start multi-board import job (see below) |
+| GET/PUT/DELETE | `/api/boards/config` | Board account credentials (Gelbooru) |
+| GET | `/api/jobs/:id` | Poll **any** import job status |
+| POST | `/api/jobs/:id/pause\|resume\|cancel` | Control a running import |
 
 ## e621 import
 
@@ -107,7 +136,14 @@ curl -X POST http://localhost:8080/api/e621/import \
 
 # Poll
 curl http://localhost:8080/api/e621/jobs/job-...
-# → {"status":"running|done|failed","total":N,"done":N,"skipped":N,"failed":N,"errors":[...]}
+# → {"status":"running|paused|done|failed|cancelled","total":N,"done":N,
+#    "skipped":N,"failed":N,"errors":[...]}
+
+# Control a running job (takes effect between batches; in-flight downloads
+# finish cleanly). Same endpoints for board imports via /api/jobs/:id/...
+curl -X POST http://localhost:8080/api/e621/jobs/job-.../pause
+curl -X POST http://localhost:8080/api/e621/jobs/job-.../resume
+curl -X POST http://localhost:8080/api/e621/jobs/job-.../cancel
 ```
 
 Imported posts keep e621's tags, rating, and source URL, and skip duplicates
@@ -157,6 +193,56 @@ gallery.
 API: `GET /api/pools` (list), `GET /api/pools/:id` (metadata + posts in
 order), `GET /api/pools/:id/posts`, `DELETE /api/pools/:id`, and
 `GET /api/e621/favorite-pools` (pools behind your favorites).
+
+## Multi-board import (Danbooru / Safebooru / Gelbooru / Konachan)
+
+Beyond e621, posts can be imported from four more boards through the same job
+system — tag search, progress polling, pause/resume/cancel, parallel downloads:
+
+| Board | NSFW | Account needed |
+|-------|------|----------------|
+| `danbooru` | yes (filter with `rating:` tags) | no |
+| `safebooru` | no (SFW by policy) | no |
+| `gelbooru` | yes | **yes** — api_key + user_id |
+| `konachan` | yes (filter with `rating:` tags) | no |
+
+```sh
+# What's importable
+curl http://localhost:8080/api/boards
+
+# Start an import (empty tags = newest posts)
+curl -X POST http://localhost:8080/api/import \
+  -H "Content-Type: application/json" \
+  -d '{"site":"danbooru","tags":"sunset beach","limit":20}'
+
+# Poll / control — same job endpoints as e621 imports
+curl http://localhost:8080/api/jobs/job-...
+curl -X POST http://localhost:8080/api/jobs/job-.../cancel
+```
+
+**Gelbooru credentials** — Gelbooru blocked anonymous API access; it needs the
+`api_key` and `user_id` from your account page (logged in → *Your Account*).
+Save them once (verified against a live request before saving, stored in
+`data/boards_config.json`, never returned by the API):
+
+```sh
+curl -X PUT http://localhost:8080/api/boards/config \
+  -H "Content-Type: application/json" \
+  -d '{"site":"gelbooru","api_key":"xxx","user_id":12345}'
+curl http://localhost:8080/api/boards/config     # connection status
+curl -X DELETE "http://localhost:8080/api/boards/config?site=gelbooru"
+```
+
+You can also pass `api_key`/`user_id` per import request instead of saving.
+
+Imported posts keep the board's tags, rating (site letter `g`/`s`/`q`/`e`) and
+source (artist URL, else the post page), and are stored as
+`uploads/<sha256>` with filename `<site>-<id>.<ext>`. Dedup is twofold: by
+content hash **across all boards**, and by `(source_site, external id)` per
+board — re-importing the same query skips instantly. Every post carries its
+`source_site`, which powers the gallery's source filter
+(`GET /api/posts?site=gelbooru`, `site=local` for manual uploads) and the
+source badges in the UI.
 
 ## Artist tags (infobox "Artist" section)
 
@@ -254,5 +340,10 @@ models/                   optional ONNX model files
 ## Notes
 
 - Windows GNU toolchain: if `dlltool` fails with `CreateProcess`, the rustup
-  self-contained binutils is missing `as.exe`. Copy a working `as.exe` (+ its
-  DLLs) next to it, or put a full MinGW-w64 (e.g. WinLibs) `bin` on PATH.
+  self-contained binutils is missing `as.exe`. `install.bat` handles this
+  automatically (detects MSVC, else uses/installs WinLibs mingw64); for manual
+  builds, put a full MinGW-w64 (e.g. WinLibs) `bin` on PATH.
+- Windows ARM64 has no GNU toolchain — `install.ps1` requires MSVC Build Tools
+  there (`winget install Microsoft.VisualStudio.2022.BuildTools` with the C++
+  workload) and prints the exact command if they're missing.
+- All Python scripts in `scripts/` are stdlib-only — no pip packages needed.
