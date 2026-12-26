@@ -1,27 +1,28 @@
 #!/bin/bash
-# Booru server start script
+# Booru server start script (Linux/macOS)
 # Asks about LAN hosting, then starts the web server
 
 set -e
 
 cd "$(dirname "$0")"
 
-# Check if server is already running on port 8080
-if lsof -Pi :8080 -sTCP:LISTEN -t >/dev/null 2>&1 || netstat -tuln 2>/dev/null | grep -q ":8080 "; then
+# Check if server is already running on port 8080 — pure bash probe, no
+# lsof/netstat dependency (those aren't installed on every distro)
+if (exec 3<>"/dev/tcp/127.0.0.1/8080") 2>/dev/null; then
   echo "=== Booru Server ==="
   echo ""
   echo "ERROR: Server is already running on port 8080!"
   echo ""
-  echo "To stop the existing server, run: pkill -f 'cargo run' or find the process manually"
+  echo "To stop the existing server: pkill -f 'target/release/booru' (or find the process manually)"
   echo ""
   exit 1
 fi
 
-# Detect local IP for LAN option — prefer the interface with the default route
-LOCAL_IP=$(powershell -NoProfile -Command "(Get-NetIPConfiguration | Where-Object {\$_.IPv4DefaultGateway -ne \$null -and \$_.IPv4Address.IPAddress -notlike '169.254.*'} | Select-Object -First 1).IPv4Address.IPAddress" 2>/dev/null | tr -d '\r' || echo "")
+# Detect local IP for the LAN option — the interface with the default route
+LOCAL_IP=$(ip route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1)
 if [ -z "$LOCAL_IP" ]; then
-  # Fallback: first non-link-local IPv4 from ipconfig
-  LOCAL_IP=$(ipconfig | grep "IPv4" | sed 's/.*: //' | tr -d ' \r' | grep -v "^169\.254\." | head -1 || echo "127.0.0.1")
+  # Fallback: first address reported by hostname -I
+  LOCAL_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 fi
 if [ -z "$LOCAL_IP" ]; then
   LOCAL_IP="127.0.0.1"
@@ -60,5 +61,10 @@ if [ -n "$PY" ]; then
   echo "e621 auto-tagger daemon started (output: tagger.log)"
 fi
 
-# Start the server
-cargo run --release
+# Start the server — prefer the prebuilt binary (from install.sh / cargo
+# build), fall back to cargo
+if [ -x "target/release/booru" ]; then
+  exec target/release/booru
+else
+  cargo run --release --bin booru
+fi

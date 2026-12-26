@@ -5,8 +5,10 @@ REM Asks about LAN hosting, then starts the web server
 
 cd /d "%~dp0"
 
-REM Check if server is already running on port 8080
-netstat -ano | findstr ":8080" | findstr "LISTENING" >nul
+REM Check if server is already running on port 8080 — via PowerShell so the
+REM result doesn't depend on the display language (netstat prints "LISTENING"
+REM in English but e.g. "ABHÖREN" on German Windows, which broke findstr)
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
 if %errorlevel% equ 0 (
     echo === Booru Server ===
     echo.
